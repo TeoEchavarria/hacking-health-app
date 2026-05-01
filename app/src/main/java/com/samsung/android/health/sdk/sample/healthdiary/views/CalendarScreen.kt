@@ -48,6 +48,7 @@ import java.util.Locale
 fun CalendarScreen(
     modifier: Modifier = Modifier,
     onNavigateToHeartRateHistory: () -> Unit = {},
+    onNavigateToBPHistory: () -> Unit = {},
     onNavigateToAddMedication: () -> Unit = {},
     calendarViewModel: CalendarViewModel = viewModel()
 ) {
@@ -269,6 +270,10 @@ fun CalendarScreen(
             onHeartRateClick = {
                 // Navigate to heart rate history screen
                 onNavigateToHeartRateHistory()
+            },
+            onBPHistoryClick = {
+                // Navigate to blood pressure history screen
+                onNavigateToBPHistory()
             }
         )
         
@@ -515,7 +520,8 @@ private fun CalendarGridDynamic(
 private fun BiometricAnalysisSection(
     state: BiometricAnalysisUiState,
     onRefresh: () -> Unit = {},
-    onHeartRateClick: () -> Unit = {}
+    onHeartRateClick: () -> Unit = {},
+    onBPHistoryClick: () -> Unit = {}
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -618,6 +624,40 @@ private fun BiometricAnalysisSection(
                 )
             }
             
+            // Blood Pressure section - available if user has voice-recorded readings
+            if (state.hasBPReadings && state.latestBPReading != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Text(
+                    text = "MÉTRICAS DE VOZ",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = SandboxPrimary,
+                    letterSpacing = 1.2.sp,
+                    fontSize = 10.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                
+                BiometricClickableCard(
+                    icon = "🩺",
+                    metricName = "Presión Arterial",
+                    value = "${state.latestBPReading.systolic}/${state.latestBPReading.diastolic}",
+                    status = when (state.bpClassificationLabel) {
+                        "Crisis" -> BiometricStatus.CRITICAL
+                        "Hipertensión 2" -> BiometricStatus.WARNING
+                        "Hipertensión 1" -> BiometricStatus.WARNING
+                        "Elevada" -> BiometricStatus.WARNING
+                        else -> BiometricStatus.OPTIMAL
+                    },
+                    statusLabel = state.bpClassificationLabel ?: "Normal",
+                    trend = "Última medición registrada por voz",
+                    hint = "Toca para ver historial",
+                    backgroundColor = SandboxPrimaryFixed,
+                    iconColor = SandboxPrimary,
+                    onClick = onBPHistoryClick
+                )
+            }
+            
             // Unavailable metrics - device limitation
             Spacer(modifier = Modifier.height(8.dp))
             
@@ -637,11 +677,14 @@ private fun BiometricAnalysisSection(
                 reason = "NO DISPONIBLE PARA TU DISPOSITIVO"
             )
             
-            BiometricUnavailableCard(
-                icon = "🩺",
-                metricName = "Presión Arterial",
-                reason = "NO DISPONIBLE PARA TU DISPOSITIVO"
-            )
+            // Blood Pressure unavailable only if no readings exist
+            if (!state.hasBPReadings) {
+                BiometricUnavailableCard(
+                    icon = "🩺",
+                    metricName = "Presión Arterial",
+                    reason = "Usa el botón de voz para registrar"
+                )
+            }
             
             BiometricUnavailableCard(
                 icon = "🌡️",

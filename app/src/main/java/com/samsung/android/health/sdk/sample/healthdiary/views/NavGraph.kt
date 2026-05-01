@@ -30,6 +30,7 @@ sealed class Screen(val route: String) {
     object HeartRateHistory : Screen("heart_rate_history")
     object StepsHistory : Screen("steps_history")
     object SleepHistory : Screen("sleep_history")
+    object BPHistory : Screen("bp_history")
     object OpenWearables : Screen("open_wearables")
     object AddMedication : Screen("add_medication")
     data class AddMedicationForPatient(val patientId: String) : Screen("add_medication/$patientId")
@@ -89,6 +90,7 @@ fun NavGraph() {
                 onNavigateToTraining = { navController.navigate(Screen.Training.route) },
                 onNavigateToHabits = { navController.navigate(Screen.Habits.route) },
                 onNavigateToHeartRateHistory = { navController.navigate(Screen.HeartRateHistory.route) },
+                onNavigateToBPHistory = { navController.navigate(Screen.BPHistory.route) },
                 onNavigateToStepsHistory = { navController.navigate(Screen.StepsHistory.route) },
                 onNavigateToSleepHistory = { navController.navigate(Screen.SleepHistory.route) },
                 onNavigateToAddMedication = { navController.navigate(Screen.AddMedication.route) },
@@ -167,6 +169,12 @@ fun NavGraph() {
         
         composable(Screen.SleepHistory.route) {
             SleepHistoryScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        
+        composable(Screen.BPHistory.route) {
+            BloodPressureHistoryScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

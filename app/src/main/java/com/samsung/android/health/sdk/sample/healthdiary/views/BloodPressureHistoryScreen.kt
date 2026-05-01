@@ -1,0 +1,491 @@
+package com.samsung.android.health.sdk.sample.healthdiary.views
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.samsung.android.health.sdk.sample.healthdiary.components.SandboxLoader
+import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
+import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BloodPressureHistoryViewModel
+import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BPHistoryReading
+import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BPTrendData
+
+/**
+ * Blood Pressure History Screen
+ * 
+ * Shows all BP readings with:
+ * - Trend summary card (average, range, trend direction)
+ * - List of individual readings with classification
+ * - Color-coded severity indicators
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BloodPressureHistoryScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: BloodPressureHistoryViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { 
+                    Text(
+                        text = "Historial de Presión Arterial",
+                        fontWeight = FontWeight.Bold
+                    ) 
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.Default.ArrowBack, "Volver")
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.refresh() },
+                        enabled = !uiState.isRefreshing
+                    ) {
+                        if (uiState.isRefreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = SandboxPrimary
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.Refresh, 
+                                "Actualizar",
+                                tint = SandboxPrimary
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+            )
+        },
+        containerColor = SandboxBackground
+    ) { paddingValues ->
+        when {
+            uiState.isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SandboxLoader()
+                }
+            }
+            uiState.error != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("❌", fontSize = 48.sp)
+                        Text(
+                            text = uiState.error!!,
+                            color = SandboxError,
+                            textAlign = TextAlign.Center
+                        )
+                        TextButton(onClick = { viewModel.refresh() }) {
+                            Text("Reintentar", color = SandboxPrimary)
+                        }
+                    }
+                }
+            }
+            uiState.readings.isEmpty() -> {
+                EmptyBPHistoryState(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                )
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Trend Summary Card
+                    uiState.trendData?.let { trend ->
+                        item {
+                            TrendSummaryCard(trend = trend)
+                        }
+                    }
+
+                    // Section Header
+                    item {
+                        Text(
+                            text = "HISTORIAL DE MEDICIONES",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = SandboxSecondary,
+                            letterSpacing = 1.2.sp,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        )
+                    }
+
+                    // Readings List
+                    items(uiState.readings, key = { it.id }) { reading ->
+                        BPReadingCard(reading = reading)
+                    }
+                    
+                    // Bottom spacing
+                    item {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Empty state when no BP readings are available.
+ */
+@Composable
+private fun EmptyBPHistoryState(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(32.dp)
+        ) {
+            Text("🩺", fontSize = 64.sp)
+            Text(
+                text = "Sin mediciones registradas",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SandboxOnSurface
+            )
+            Text(
+                text = "Usa el botón de voz en el Dashboard para registrar tu presión arterial",
+                style = MaterialTheme.typography.bodyMedium,
+                color = SandboxSecondary,
+                textAlign = TextAlign.Center
+            )
+            
+            // Hint card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = SandboxPrimaryFixed.copy(alpha = 0.3f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("💡", fontSize = 24.sp)
+                    Column {
+                        Text(
+                            text = "Tip",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = SandboxPrimary
+                        )
+                        Text(
+                            text = "Di \"Mi presión es 120 sobre 80\" para registrar una medición",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SandboxOnSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Trend summary card showing statistics and trend direction.
+ */
+@Composable
+private fun TrendSummaryCard(trend: BPTrendData) {
+    val trendColor = when (trend.trend) {
+        "improving" -> SandboxSuccess
+        "worsening" -> SandboxError
+        else -> SandboxPrimary
+    }
+    
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "📊 Resumen",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SandboxOnSurface
+                )
+                Surface(
+                    color = SandboxPrimaryFixed,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = "${trend.readingsCount} mediciones",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = SandboxPrimary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+            
+            // Average values
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Systolic average
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "SISTÓLICA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SandboxSecondary,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = "${trend.averageSystolic}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = SandboxOnSurface
+                    )
+                    Text(
+                        text = "${trend.minSystolic}-${trend.maxSystolic}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SandboxSecondary
+                    )
+                }
+                
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(60.dp)
+                        .background(SandboxSurfaceContainer)
+                )
+                
+                // Diastolic average
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "DIASTÓLICA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SandboxSecondary,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = "${trend.averageDiastolic}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = SandboxOnSurface
+                    )
+                    Text(
+                        text = "${trend.minDiastolic}-${trend.maxDiastolic}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SandboxSecondary
+                    )
+                }
+            }
+            
+            // Trend indicator
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = trendColor.copy(alpha = 0.1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = trend.trendDescription,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = trendColor
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Individual BP reading card with classification.
+ */
+@Composable
+private fun BPReadingCard(reading: BPHistoryReading) {
+    val severityColor = when (reading.severity) {
+        "urgent" -> SandboxError
+        "high" -> Color(0xFFE65100)  // Deep Orange
+        "moderate" -> Color(0xFFF9A825)  // Amber
+        else -> SandboxSuccess
+    }
+    
+    val severityBgColor = severityColor.copy(alpha = 0.1f)
+    
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left: Date and Time
+            Column(
+                modifier = Modifier.width(80.dp)
+            ) {
+                Text(
+                    text = reading.formattedDate,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = SandboxOnSurface
+                )
+                Text(
+                    text = reading.formattedTime,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SandboxSecondary
+                )
+            }
+            
+            // Center: BP Values
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "${reading.systolic}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = severityColor
+                    )
+                    Text(
+                        text = "/",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = SandboxSecondary
+                    )
+                    Text(
+                        text = "${reading.diastolic}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = severityColor
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "mmHg",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SandboxSecondary,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
+                reading.pulse?.let { pulse ->
+                    Text(
+                        text = "❤️ $pulse BPM",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SandboxSecondary
+                    )
+                }
+            }
+            
+            // Right: Classification Badge
+            Surface(
+                color = severityBgColor,
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(
+                    text = getShortClassificationLabel(reading.classification),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = severityColor
+                )
+            }
+        }
+        
+        // Crisis indicator
+        if (reading.isCrisis) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = SandboxError.copy(alpha = 0.1f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "⚠️ Esta lectura fue marcada como crítica",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SandboxError,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Get short label for classification to fit in badge.
+ */
+private fun getShortClassificationLabel(classification: String): String {
+    return when (classification) {
+        "normal" -> "Normal"
+        "elevated" -> "Elevada"
+        "hypertension_stage_1" -> "HTA 1"
+        "hypertension_stage_2" -> "HTA 2"
+        "hypertensive_crisis" -> "Crisis"
+        else -> "Normal"
+    }
+}

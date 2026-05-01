@@ -13,6 +13,9 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.models.MedicationWi
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.CalendarEvent
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.MonthlyReportResponse
 import com.samsung.android.health.sdk.sample.healthdiary.data.repository.WatchHealthIngestionRepository
+import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
+import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.BloodPressureReadingEntity
+import com.samsung.android.health.sdk.sample.healthdiary.health.classification.BloodPressureClassification
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PatientDataRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.UserRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.MedicationRepository
@@ -36,7 +39,11 @@ data class BiometricAnalysisUiState(
     val patientName: String? = null,
     val role: String = "none",  // "caregiver", "patient", or "none"
     val error: String? = null,
-    val lastUpdatedText: String = "Cargando..."
+    val lastUpdatedText: String = "Cargando...",
+    // Blood Pressure data
+    val hasBPReadings: Boolean = false,
+    val latestBPReading: BloodPressureReadingEntity? = null,
+    val bpClassificationLabel: String? = null
 )
 
 /**
@@ -94,6 +101,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private val patientDataRepository = PatientDataRepository(application.applicationContext)
     private val watchHealthRepository = WatchHealthIngestionRepository(application.applicationContext)
     private val medicationRepository = MedicationRepository(application.applicationContext)
+    
+    // Blood pressure DAO for observing BP readings
+    private val bloodPressureDao by lazy {
+        AppDatabase.getDatabase(application.applicationContext).bloodPressureReadingDao()
+    }
 
     private val _biometricState = MutableStateFlow(BiometricAnalysisUiState())
     val biometricState: StateFlow<BiometricAnalysisUiState> = _biometricState.asStateFlow()
@@ -111,6 +123,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     init {
         loadBiometricData()
         observeLocalHealthData()
+        observeBloodPressureReadings()
         loadMedications()
         initializeCalendar()
     }
@@ -465,6 +478,47 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                         loadLocalHealthSummary(profile.id, profile.role ?: "patient")
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Observe blood pressure readings from local Room DB.
+     * Updates BiometricAnalysisUiState with BP data when readings exist.
+     */
+    private fun observeBloodPressureReadings() {
+        viewModelScope.launch {
+            // Get user profile first to get userId
+            val profileResult = userRepository.getFullProfile()
+            val userId = profileResult.getOrNull()?.id
+            if (userId == null) {
+                Log.w(TAG, "No user ID available for BP observation")
+                return@launch
+            }
+            
+            bloodPressureDao.getReadingsForUser(userId).collect { readings ->
+                val hasBP = readings.isNotEmpty()
+                val latestReading = readings.firstOrNull() // Already ordered DESC by timestamp
+                
+                val classificationLabel = latestReading?.let { reading ->
+                    val classification = BloodPressureClassification.classifyBloodPressure(reading.systolic, reading.diastolic)
+                    when (classification.stage) {
+                        "normal" -> "Normal"
+                        "elevated" -> "Elevada"
+                        "hypertension_stage_1" -> "Hipertensión 1"
+                        "hypertension_stage_2" -> "Hipertensión 2"
+                        "hypertensive_crisis" -> "Crisis"
+                        else -> "Normal"
+                    }
+                }
+                
+                Log.i(TAG, "BP readings observed: count=${readings.size}, latest=${latestReading?.systolic}/${latestReading?.diastolic}")
+                
+                _biometricState.value = _biometricState.value.copy(
+                    hasBPReadings = hasBP,
+                    latestBPReading = latestReading,
+                    bpClassificationLabel = classificationLabel
+                )
             }
         }
     }

@@ -49,6 +49,7 @@ fun MainScaffold(
     onNavigateToTraining: () -> Unit = {},
     onNavigateToHabits: () -> Unit = {},
     onNavigateToHeartRateHistory: () -> Unit = {},
+    onNavigateToBPHistory: () -> Unit = {},
     onNavigateToStepsHistory: () -> Unit = {},
     onNavigateToSleepHistory: () -> Unit = {},
     onNavigateToAddMedication: () -> Unit = {},
@@ -136,6 +137,7 @@ fun MainScaffold(
                     BottomNavTab.CALENDAR -> {
                         CalendarScreen(
                             onNavigateToHeartRateHistory = onNavigateToHeartRateHistory,
+                            onNavigateToBPHistory = onNavigateToBPHistory,
                             onNavigateToAddMedication = onNavigateToAddMedication
                         )
                     }
