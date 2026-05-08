@@ -8,6 +8,12 @@ plugins {
     id 'com.google.dagger.hilt.android'
 }
 
+// Apply google-services plugin only if google-services.json exists
+// This allows building without Firebase configured
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
 // Load local.properties for OAuth configuration
 def localProperties = new Properties()
 def localPropertiesFile = rootProject.file('local.properties')
@@ -246,6 +252,10 @@ dependencies {
     
     // Chrome Custom Tabs (for OAuth browser)
     implementation 'androidx.browser:browser:1.8.0'
+    
+    // Firebase (for push notifications)
+    implementation platform('com.google.firebase:firebase-bom:32.7.4')
+    implementation 'com.google.firebase:firebase-messaging-ktx'
     
     // Testing - Instrumented Tests
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'

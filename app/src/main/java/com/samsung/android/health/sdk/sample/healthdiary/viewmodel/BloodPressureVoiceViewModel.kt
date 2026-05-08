@@ -13,6 +13,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.BloodP
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.SyncStatus
 import com.samsung.android.health.sdk.sample.healthdiary.health.classification.BloodPressureClassification
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
+import com.samsung.android.health.sdk.sample.healthdiary.utils.VitalsNotificationHelper
 import com.samsung.android.health.sdk.sample.healthdiary.voice.AudioRecordingService
 import com.samsung.android.health.sdk.sample.healthdiary.worker.BloodPressureSyncWorker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -325,6 +326,23 @@ class BloodPressureVoiceViewModel(application: Application) : AndroidViewModel(a
             diastolic = diastolic,
             pulse = parseResult.pulse
         )
+        
+        // Show local notification immediately for elevated/high readings
+        if (crisis != null) {
+            VitalsNotificationHelper.showCrisisNotification(
+                context = getApplication(),
+                crisisResult = crisis,
+                systolic = systolic,
+                diastolic = diastolic
+            )
+        } else {
+            VitalsNotificationHelper.showBloodPressureNotification(
+                context = getApplication(),
+                classification = classification,
+                systolic = systolic,
+                diastolic = diastolic
+            )
+        }
         
         _uiState.update {
             it.copy(

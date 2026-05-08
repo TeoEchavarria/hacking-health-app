@@ -238,6 +238,15 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- Firebase Cloud Messaging Service for push notifications -->
+        <service
+            android:name=".service.HealthMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".habit.HabitWearableService"
             android:exported="true">
