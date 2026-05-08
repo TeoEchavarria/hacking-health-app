@@ -112,6 +112,9 @@ class TokenAuthenticator : Authenticator {
                         expiry = body.expiry
                     )
                     
+                    // Update last activity for sliding session
+                    TokenManager.updateLastActivity()
+                    
                     // Retry original request with new token
                     originalRequest.newBuilder()
                         .header("Authorization", "Bearer ${body.token}")

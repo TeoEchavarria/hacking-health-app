@@ -120,16 +120,31 @@ class HealthMainActivity : AppCompatActivity() {
         // #region agent log
         debugLog("H1", "TokenManager initialized")
         // #endregion
-        if (!TokenManager.hasToken() || TokenManager.isTokenExpired()) {
+        
+        // Check session validity with sliding session support
+        if (TokenManager.isSessionExpired()) {
             // #region agent log
-            debugLog("H1", "Token missing or expired, redirecting to LoginActivity")
+            debugLog("H1", "Session expired (no token, 30+ days inactive, or token expired without refresh)")
             // #endregion
-            // No hay token o está expirado, navegar a LoginActivity
             val intent = Intent(this, LoginActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
             finish()
             return
+        }
+        
+        // Update last activity timestamp for sliding session
+        TokenManager.updateLastActivity()
+        // #region agent log
+        debugLog("H1", "Last activity updated for sliding session")
+        // #endregion
+        
+        // If token is expired but we have a refresh token, trigger immediate refresh
+        if (TokenManager.isTokenExpired() && !TokenManager.getRefreshToken().isNullOrBlank()) {
+            // #region agent log
+            debugLog("H1", "Token expired but refresh token available, triggering proactive refresh")
+            // #endregion
+            TokenRefreshWorker.triggerNow(applicationContext)
         }
         
         // Schedule proactive token refresh worker (keeps session alive for 30+ days)

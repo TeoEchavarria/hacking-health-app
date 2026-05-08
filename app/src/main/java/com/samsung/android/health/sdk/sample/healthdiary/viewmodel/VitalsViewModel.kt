@@ -241,11 +241,11 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                     )
                 }
                 
-                // Mock location (Madrid, Spain) - TODO: Implement real location tracking
+                // Mock location (Medellin, Colombia) - TODO: Implement real location tracking
                 val mockLocation = LocationData(
-                    latitude = 40.4168,
-                    longitude = -3.7038,
-                    address = "Madrid, España",
+                    latitude = 6.2442,
+                    longitude = -75.5812,
+                    address = "Medellín, Colombia",
                     timestamp = System.currentTimeMillis() - 120_000, // 2 minutes ago
                     accuracy = 10f
                 )

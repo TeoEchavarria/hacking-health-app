@@ -24,7 +24,11 @@ object TokenManager {
     private const val KEY_REFRESH = "refresh_token"
     private const val KEY_EXPIRY = "token_expiry"
     private const val KEY_AUTH_METHOD = "auth_method"
+    private const val KEY_LAST_ACTIVITY = "last_activity_timestamp"
     private const val MASTER_KEY_ALIAS = "_androidx_security_crypto_encrypted_prefs_key_"
+    
+    // Session inactivity threshold (30 days in milliseconds)
+    private const val SESSION_INACTIVITY_THRESHOLD_DAYS = 30L
     
     // Auth method constants
     const val AUTH_METHOD_PASSWORD = "password"
@@ -68,7 +72,9 @@ object TokenManager {
             ?.putString(KEY_REFRESH, refreshToken)
             ?.putString(KEY_EXPIRY, expiry)
             ?.putString(KEY_AUTH_METHOD, AUTH_METHOD_PASSWORD)
+            ?.putLong(KEY_LAST_ACTIVITY, System.currentTimeMillis())
             ?.apply()
+        Log.d(TAG, "saveAuthInfo: tokens saved with lastActivity timestamp")
     }
     
     /**
@@ -85,7 +91,9 @@ object TokenManager {
             ?.putString(KEY_REFRESH, refreshToken)
             ?.putString(KEY_EXPIRY, expiry.toString())
             ?.putString(KEY_AUTH_METHOD, AUTH_METHOD_OAUTH)
+            ?.putLong(KEY_LAST_ACTIVITY, System.currentTimeMillis())
             ?.apply()
+        Log.d(TAG, "saveOAuthTokens: tokens saved with lastActivity timestamp, expiry=$expiry")
     }
     
     fun saveToken(token: String) {
@@ -110,11 +118,13 @@ object TokenManager {
             ?.remove(KEY_REFRESH)
             ?.remove(KEY_EXPIRY)
             ?.remove(KEY_AUTH_METHOD)
+            ?.remove(KEY_LAST_ACTIVITY)
             // Also clear OpenWearables credentials
             ?.remove(KEY_OW_USER_ID)
             ?.remove(KEY_OW_ACCESS_TOKEN)
             ?.remove(KEY_OW_REFRESH_TOKEN)
             ?.apply()
+        Log.d(TAG, "clearToken: all auth data cleared")
     }
     
     fun hasToken(): Boolean {
@@ -306,6 +316,75 @@ object TokenManager {
             ?.remove(KEY_OW_ACCESS_TOKEN)
             ?.remove(KEY_OW_REFRESH_TOKEN)
             ?.apply()
+    }
+    
+    // ==========================================================================
+    // Session Activity Tracking (Sliding Session)
+    // ==========================================================================
+    
+    /**
+     * Update the last activity timestamp.
+     * Call this when user performs authenticated actions or token is refreshed.
+     */
+    fun updateLastActivity() {
+        encryptedPrefs?.edit()
+            ?.putLong(KEY_LAST_ACTIVITY, System.currentTimeMillis())
+            ?.apply()
+        Log.d(TAG, "updateLastActivity: timestamp updated")
+    }
+    
+    /**
+     * Get the last activity timestamp.
+     */
+    fun getLastActivityTimestamp(): Long? {
+        val timestamp = encryptedPrefs?.getLong(KEY_LAST_ACTIVITY, 0L) ?: 0L
+        return if (timestamp > 0) timestamp else null
+    }
+    
+    /**
+     * Check if the session has been inactive for longer than the specified days.
+     * Used for sliding session expiration (30 days of inactivity = must re-login).
+     */
+    fun isSessionInactiveFor(days: Long = SESSION_INACTIVITY_THRESHOLD_DAYS): Boolean {
+        val lastActivity = getLastActivityTimestamp() ?: return true
+        val inactivityThreshold = days * 24 * 60 * 60 * 1000L // Convert days to milliseconds
+        val timeSinceLastActivity = System.currentTimeMillis() - lastActivity
+        val isInactive = timeSinceLastActivity > inactivityThreshold
+        
+        if (isInactive) {
+            Log.w(TAG, "Session inactive for ${timeSinceLastActivity / (24 * 60 * 60 * 1000)} days (threshold: $days days)")
+        }
+        
+        return isInactive
+    }
+    
+    /**
+     * Check if session should be considered expired.
+     * Returns true if:
+     * - No token exists
+     * - Token is expired AND no refresh token available
+     * - Session has been inactive for 30+ days
+     */
+    fun isSessionExpired(): Boolean {
+        // No token at all
+        if (!hasToken()) {
+            Log.d(TAG, "isSessionExpired: no token")
+            return true
+        }
+        
+        // Check for inactivity (30 days sliding session)
+        if (isSessionInactiveFor()) {
+            Log.d(TAG, "isSessionExpired: inactive for 30+ days")
+            return true
+        }
+        
+        // Token expired and no refresh token available
+        if (isTokenExpired() && getRefreshToken().isNullOrBlank()) {
+            Log.d(TAG, "isSessionExpired: token expired and no refresh token")
+            return true
+        }
+        
+        return false
     }
 }
 

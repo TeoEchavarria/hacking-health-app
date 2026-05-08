@@ -183,12 +183,25 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
             result.fold(
                 onSuccess = { oauthResponse ->
                     Log.d(TAG, "GoogleAuth: Backend authentication successful")
-                    Log.d(TAG, "GoogleAuth: Saving access token to TokenManager")
+                    Log.d(TAG, "GoogleAuth: Saving OAuth tokens to TokenManager")
                     
-                    // Save the JWT token from backend response
-                    TokenManager.saveToken(oauthResponse.accessToken)
+                    // Save all OAuth tokens (access, refresh, expiry) for session persistence
+                    TokenManager.saveOAuthTokens(
+                        accessToken = oauthResponse.accessToken,
+                        refreshToken = oauthResponse.refreshToken,
+                        expiresIn = oauthResponse.expiresIn
+                    )
                     
-                    Log.d(TAG, "GoogleAuth: Token saved, hasToken=${TokenManager.hasToken()}")
+                    // Save OpenWearables credentials if present
+                    oauthResponse.openWearables?.let { owCreds ->
+                        TokenManager.saveOpenWearablesCredentials(
+                            userId = owCreds.owUserId,
+                            accessToken = owCreds.owAccessToken,
+                            refreshToken = owCreds.owRefreshToken
+                        )
+                    }
+                    
+                    Log.d(TAG, "GoogleAuth: Tokens saved, hasToken=${TokenManager.hasToken()}, hasRefresh=${TokenManager.getRefreshToken() != null}")
                     
                     _authState.emit(AuthState.OAuthSuccess(oauthResponse = oauthResponse))
                     _errorMessage.emit(null)
