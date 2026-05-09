@@ -29,6 +29,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.databinding.ItemHealthM
 import com.samsung.android.health.sdk.sample.healthdiary.entries.HealthMetricCardUiState
 import com.samsung.android.health.sdk.sample.healthdiary.utils.AppConstants
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
+import com.samsung.android.health.sdk.sample.healthdiary.utils.SessionInitializer
 import com.samsung.android.health.sdk.sample.healthdiary.utils.resolveException
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showErrorToast
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showToast
@@ -117,8 +118,9 @@ class HealthMainActivity : AppCompatActivity() {
         debugLog("H1", "HealthMainActivity.onCreate entry")
         // #endregion
         TokenManager.initialize(this)
+        SessionInitializer.initialize(this)
         // #region agent log
-        debugLog("H1", "TokenManager initialized")
+        debugLog("H1", "TokenManager and SessionInitializer initialized")
         // #endregion
         
         // Check session validity with sliding session support
@@ -149,6 +151,24 @@ class HealthMainActivity : AppCompatActivity() {
         
         // Schedule proactive token refresh worker (keeps session alive for 30+ days)
         TokenRefreshWorker.schedule(applicationContext)
+        
+        // Load caregiver-patient relationships (non-blocking)
+        // This ensures the relationship persists and is restored on login
+        lifecycleScope.launch {
+            try {
+                if (SessionInitializer.shouldRefreshRelationships()) {
+                    debugLog("H1.5", "Loading relationships from backend...")
+                    val success = SessionInitializer.loadRelationships()
+                    debugLog("H1.5", "Relationships loaded", mapOf("success" to success))
+                } else {
+                    debugLog("H1.5", "Using cached relationships", 
+                        mapOf("role" to SessionInitializer.getUserRole()))
+                }
+            } catch (e: Exception) {
+                Log.e("HealthMainActivity", "Failed to load relationships", e)
+                debugLog("H1.5", "Relationship loading failed", mapOf("error" to e.message))
+            }
+        }
 
         try {
             val factory = HealthViewModelFactory(this)

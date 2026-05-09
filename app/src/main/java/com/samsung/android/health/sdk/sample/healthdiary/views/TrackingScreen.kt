@@ -59,9 +59,10 @@ fun TrackingScreen(
                 userName = uiState.userName,
                 activityStatus = "En movimiento (${uiState.currentActivity})",
                 batteryLevel = uiState.batteryLevel,
+                // TODO: Temporarily disabled emergency call
                 onCallClick = {
-                    Toast.makeText(context, "Llamar próximamente", Toast.LENGTH_SHORT).show()
-                    viewModel.callEmergency()
+                    // Toast.makeText(context, "Llamar próximamente", Toast.LENGTH_SHORT).show()
+                    // viewModel.callEmergency()
                 },
                 onVerifyClick = {
                     Toast.makeText(context, "Verificar ubicación próximamente", Toast.LENGTH_SHORT).show()

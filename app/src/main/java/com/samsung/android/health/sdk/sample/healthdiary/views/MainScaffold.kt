@@ -308,11 +308,12 @@ fun DashboardTabContent(
             }
             
             // Bottom Section: Emergency Button (fixed size)
-            EmergencyButton(
-                onClick = {
-                    // Placeholder - no emergency action yet
-                }
-            )
+            // TODO: Temporarily disabled emergency button
+            // EmergencyButton(
+            //     onClick = {
+            //         // Placeholder - no emergency action yet
+            //     }
+            // )
             
             Spacer(modifier = Modifier.height(16.dp))
         }

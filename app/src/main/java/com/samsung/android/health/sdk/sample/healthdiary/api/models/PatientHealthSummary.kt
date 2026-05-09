@@ -34,6 +34,23 @@ data class SleepSummary(
 )
 
 /**
+ * Blood pressure statistics.
+ */
+data class BloodPressureSummary(
+    val available: Boolean = false,
+    @SerializedName("avg_systolic") val avgSystolic: Int? = null,
+    @SerializedName("avg_diastolic") val avgDiastolic: Int? = null,
+    @SerializedName("min_systolic") val minSystolic: Int? = null,
+    @SerializedName("max_systolic") val maxSystolic: Int? = null,
+    @SerializedName("last_systolic") val lastSystolic: Int? = null,
+    @SerializedName("last_diastolic") val lastDiastolic: Int? = null,
+    @SerializedName("last_pulse") val lastPulse: Int? = null,
+    @SerializedName("last_reading_time") val lastReadingTime: Long? = null,
+    @SerializedName("current_stage") val currentStage: String? = null,
+    @SerializedName("reading_count") val readingCount: Int = 0
+)
+
+/**
  * Metric that is not available from device.
  */
 data class UnavailableMetric(
@@ -49,6 +66,7 @@ data class PatientHealthSummaryResponse(
     @SerializedName("patient_id") val patientId: String,
     @SerializedName("patient_name") val patientName: String? = null,
     @SerializedName("heart_rate") val heartRate: HeartRateSummary = HeartRateSummary(),
+    @SerializedName("blood_pressure") val bloodPressure: BloodPressureSummary = BloodPressureSummary(),
     val steps: StepsSummary = StepsSummary(),
     val sleep: SleepSummary = SleepSummary(),
     @SerializedName("unavailable_metrics") val unavailableMetrics: List<UnavailableMetric> = listOf(
@@ -63,6 +81,11 @@ data class PatientHealthSummaryResponse(
      * Check if heart rate data is available.
      */
     fun hasHeartRate(): Boolean = heartRate.available && heartRate.average != null
+    
+    /**
+     * Check if blood pressure data is available.
+     */
+    fun hasBloodPressure(): Boolean = bloodPressure.available && bloodPressure.lastSystolic != null
     
     /**
      * Check if steps data is available.
@@ -80,6 +103,17 @@ data class PatientHealthSummaryResponse(
     fun getHeartRateDisplay(): String {
         return if (hasHeartRate()) {
             "${heartRate.average} BPM"
+        } else {
+            "Sin datos"
+        }
+    }
+    
+    /**
+     * Get formatted blood pressure string.
+     */
+    fun getBloodPressureDisplay(): String {
+        return if (hasBloodPressure()) {
+            "${bloodPressure.lastSystolic}/${bloodPressure.lastDiastolic} mmHg"
         } else {
             "Sin datos"
         }

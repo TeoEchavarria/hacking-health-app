@@ -5,6 +5,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.models.CreatePairin
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PairingStatusResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.ValidatePairingCodeRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.ValidatePairingCodeResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.MyPairingsResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -94,4 +95,20 @@ interface PairingApiService {
         @Header("Authorization") authorization: String,
         @Path("pairingId") pairingId: String
     ): Response<com.samsung.android.health.sdk.sample.healthdiary.api.models.RevokePairingResponse>
+    
+    /**
+     * Get all active pairings for the authenticated user.
+     * Returns pairings where user is either patient OR caregiver.
+     * 
+     * Designed for session initialization - automatically determines user's role
+     * in each pairing and returns other user's information.
+     * 
+     * Returns empty list (not error) if user has no active pairings.
+     * 
+     * @return List of active pairings with role and other user details
+     */
+    @GET("/api/pairing/me")
+    suspend fun getMyPairings(
+        @Header("Authorization") authorization: String
+    ): Response<MyPairingsResponse>
 }

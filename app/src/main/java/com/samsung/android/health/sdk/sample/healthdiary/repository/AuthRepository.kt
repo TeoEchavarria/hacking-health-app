@@ -13,6 +13,7 @@ import retrofit2.HttpException
 import java.io.IOException
 
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
+import com.samsung.android.health.sdk.sample.healthdiary.utils.SessionInitializer
 
 sealed class LogoutResult {
     object Success : LogoutResult()
@@ -54,18 +55,20 @@ class AuthRepository {
                 Log.w("AuthRepository", "OAuth sign out failed: ${e.message}")
             }
 
-            // 3. Clear local tokens (CRITICAL - always execute)
+            // 3. Clear local tokens and session data (CRITICAL - always execute)
             TokenManager.clearToken()
+            SessionInitializer.clearSession()
 
             LogoutResult.Success
             
         } catch (e: Exception) {
             Log.e("AuthRepository", "Logout error: ${e.message}", e)
-            // Even on error, try to clear local tokens
+            // Even on error, try to clear local tokens and session
             try {
                 TokenManager.clearToken()
+                SessionInitializer.clearSession()
             } catch (clearError: Exception) {
-                Log.e("AuthRepository", "Failed to clear tokens: ${clearError.message}")
+                Log.e("AuthRepository", "Failed to clear tokens/session: ${clearError.message}")
             }
             LogoutResult.Error(e.message ?: "Logout failed")
         }

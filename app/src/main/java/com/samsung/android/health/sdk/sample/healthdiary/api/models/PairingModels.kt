@@ -112,3 +112,37 @@ data class RevokePairingResponse(
     val error: String? = null
 )
 
+/**
+ * Information about a single pairing for the /me endpoint.
+ * Designed for session initialization - includes role and other user details.
+ */
+data class MyPairingInfo(
+    @SerializedName("pairingId")
+    val pairingId: String,
+    @SerializedName("role")
+    val role: String, // "caregiver" or "patient" - user's role in this pairing
+    @SerializedName("otherUserId")
+    val otherUserId: String,
+    @SerializedName("otherUserName")
+    val otherUserName: String,
+    @SerializedName("otherUserProfilePicture")
+    val otherUserProfilePicture: String? = null,
+    @SerializedName("status")
+    val status: String, // Should always be "active" for this endpoint
+    @SerializedName("activatedAt")
+    val activatedAt: Long? = null,
+    @SerializedName("createdAt")
+    val createdAt: Long
+)
+
+/**
+ * Response for GET /api/pairing/me - all active pairings for authenticated user.
+ * Used for session initialization to restore relationships on login.
+ */
+data class MyPairingsResponse(
+    @SerializedName("pairings")
+    val pairings: List<MyPairingInfo> = emptyList(),
+    @SerializedName("count")
+    val count: Int = 0
+)
+

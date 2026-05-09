@@ -10,6 +10,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.repository.AuthRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.LogoutResult
 import com.samsung.android.health.sdk.sample.healthdiary.repository.UserRepository
+import com.samsung.android.health.sdk.sample.healthdiary.utils.SessionInitializer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,7 +67,42 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
 
     init {
+        // Start with cached data if available (immediate display)
+        loadCachedConnectionsIfAvailable()
+        // Then load fresh data from API
         loadProfile()
+    }
+    
+    /**
+     * Load cached connections from SessionInitializer for immediate display.
+     * This provides a better UX while the API call is in progress.
+     */
+    private fun loadCachedConnectionsIfAvailable() {
+        if (SessionInitializer.areRelationshipsLoaded()) {
+            val cachedRelationships = SessionInitializer.getActiveRelationships()
+            if (cachedRelationships.isNotEmpty()) {
+                val cachedConnections = cachedRelationships.map { pairing ->
+                    val relationship = when (pairing.role) {
+                        "caregiver" -> "Persona a Cuidar"  // User is caregiver, other is patient
+                        "patient" -> "Cuidador"  // User is patient, other is caregiver
+                        else -> "Conexión"
+                    }
+                    ConnectionInfo(
+                        userId = pairing.otherUserId,
+                        name = pairing.otherUserName,
+                        relationship = relationship,
+                        profilePicture = pairing.otherUserProfilePicture,
+                        isActive = true
+                    )
+                }
+                val cachedRole = SessionInitializer.getUserRole()
+                _profileUiState.value = _profileUiState.value.copy(
+                    connections = cachedConnections,
+                    role = cachedRole
+                )
+                Log.d(TAG, "Loaded ${cachedConnections.size} cached connections, role=$cachedRole")
+            }
+        }
     }
 
     /**
