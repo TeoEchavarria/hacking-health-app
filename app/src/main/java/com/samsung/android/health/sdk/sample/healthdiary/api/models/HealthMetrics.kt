@@ -24,7 +24,8 @@ data class HealthMetricsRequest(
     @SerializedName("avg_heart_rate") val avgHeartRate: Int? = null,
     @SerializedName("min_heart_rate") val minHeartRate: Int? = null,
     @SerializedName("max_heart_rate") val maxHeartRate: Int? = null,
-    @SerializedName("sync_timestamp") val syncTimestamp: Long
+    @SerializedName("sync_timestamp") val syncTimestamp: Long,
+    @SerializedName("source") val source: String = "watch"  // "watch" | "voice" | "manual" | any string
 )
 
 /**
