@@ -218,6 +218,7 @@ object RetrofitClient {
     val locationApiService: LocationApiService by lazy { retrofit.create(LocationApiService::class.java) }
     val drawingApiService: DrawingApiService by lazy { retrofit.create(DrawingApiService::class.java) }
     val bloodPressureApiService: BloodPressureApiService by lazy { retrofit.create(BloodPressureApiService::class.java) }
+    val biometricEventApiService: BiometricEventApiService by lazy { retrofit.create(BiometricEventApiService::class.java) }
     
     // GitHub API client for releases (OTA updates)
     private val githubOkHttpClient = OkHttpClient.Builder()

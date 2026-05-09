@@ -106,23 +106,62 @@ fun VitalsScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Section header
+            // Section header with unread badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Últimas Notificaciones",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = SandboxPrimary
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Últimas Notificaciones",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SandboxPrimary
+                    )
+                    // Unread badge
+                    if (uiState.unreadEventsCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SandboxPrimary
+                        ) {
+                            Text(
+                                text = if (uiState.unreadEventsCount > 99) "99+" else uiState.unreadEventsCount.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = androidx.compose.ui.graphics.Color.White,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                // Refresh button
+                IconButton(
+                    onClick = { viewModel.refreshBiometricEvents() }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Actualizar",
+                        tint = SandboxPrimary
+                    )
+                }
             }
             
-            // Notifications list (show top 5)
-            if (uiState.notifications.isEmpty()) {
-                // Empty state
+            // Loading skeleton
+            if (uiState.isLoading && uiState.biometricEvents.isEmpty()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    repeat(3) {
+                        BiometricEventSkeleton()
+                    }
+                }
+            }
+            // Empty state
+            else if (uiState.biometricEvents.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -130,23 +169,25 @@ fun VitalsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No hay notificaciones recientes",
+                        text = "Sin notificaciones aún",
                         style = MaterialTheme.typography.bodyMedium,
                         color = SandboxSecondary
                     )
                 }
-            } else {
+            }
+            // Events list
+            else {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    uiState.notifications.take(5).forEach { notification ->
-                        NotificationItem(
-                            notification = notification,
+                    uiState.biometricEvents.take(5).forEach { event ->
+                        BiometricEventItem(
+                            event = event,
+                            isCaregiverMode = uiState.isCaregiverMode,
                             onClick = {
-                                viewModel.markNotificationAsRead(notification.id)
                                 Toast.makeText(
                                     context,
-                                    "Ver detalles de: ${notification.title}",
+                                    "Ver detalles: ${event.message}",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -155,11 +196,10 @@ fun VitalsScreen(
                 }
             }
             
-            // "Ver más" button (if more than 5 notifications)
-            if (uiState.notifications.size > 5) {
+            // "Ver más" button (if more than 5 events)
+            if (uiState.biometricEvents.size > 5) {
                 TextButton(
                     onClick = {
-                        viewModel.loadMoreNotifications()
                         Toast.makeText(context, "Ver más notificaciones", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally)

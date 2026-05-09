@@ -4,11 +4,14 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricEvent
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.EventSeverity
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientAlert
 import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.PairingEntity
 import com.samsung.android.health.sdk.sample.healthdiary.model.*
+import com.samsung.android.health.sdk.sample.healthdiary.repository.BiometricEventRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PatientDataRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.NotificationRepository
 import kotlinx.coroutines.Job
@@ -32,6 +35,8 @@ data class VitalsUiState(
     val currentAlert: HealthAlert? = null,
     val lastLocation: LocationData? = null,
     val notifications: List<Notification> = emptyList(),
+    val biometricEvents: List<BiometricEvent> = emptyList(),
+    val unreadEventsCount: Int = 0,
     val isLoading: Boolean = false,
     
     // Caregiver mode fields
@@ -59,7 +64,7 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
     
     companion object {
         private const val TAG = "VitalsViewModel"
-        private const val POLLING_INTERVAL_MS = 30_000L // 30 seconds
+        private const val POLLING_INTERVAL_MS = 60_000L // 60 seconds
     }
     
     private val _uiState = MutableStateFlow(VitalsUiState())
@@ -67,6 +72,7 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
     
     private val patientDataRepository = PatientDataRepository(context)
     private val notificationRepository = NotificationRepository(context)
+    private val biometricEventRepository = BiometricEventRepository(context)
     private val pairingDao = AppDatabase.getDatabase(context).pairingDao()
     
     private var pollingJob: Job? = null
@@ -212,33 +218,58 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
     }
     
     /**
-     * Load initial data: notifications, location, summary
+     * Load initial data: biometric events, notifications, location
      */
     private fun loadInitialData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             
+            val isCaregiverMode = _uiState.value.isCaregiverMode
+            
             try {
-                // Fetch notifications from API
+                // Fetch biometric events from API (primary source for Vitals notifications)
+                val eventsResult = biometricEventRepository.getEvents(limit = 20, page = 1, isCaregiverMode = isCaregiverMode)
+                val biometricEvents = eventsResult.fold(
+                    onSuccess = { response ->
+                        biometricEventRepository.mapToEvents(response, isCaregiverMode)
+                    },
+                    onFailure = { error ->
+                        Log.w(TAG, "Failed to fetch biometric events: ${error.message}")
+                        emptyList()
+                    }
+                )
+                
+                // Fetch unread count
+                val unreadCount = biometricEventRepository.getUnreadCount().getOrElse { 0 }
+                
+                // Find most urgent biometric event as current alert
+                val urgentEvent = biometricEvents
+                    .filter { it.severity == EventSeverity.CRITICAL || it.severity == EventSeverity.WARNING }
+                    .filter { !it.isRead }
+                    .maxByOrNull { it.recordedAt }
+                
+                val currentAlert = urgentEvent?.let { event ->
+                    HealthAlert(
+                        title = when (event.severity) {
+                            EventSeverity.CRITICAL -> "⚠️ Alerta Crítica"
+                            EventSeverity.WARNING -> "⚠️ Advertencia"
+                            else -> "Notificación"
+                        },
+                        description = if (isCaregiverMode && event.patientName != null) {
+                            "${event.patientName}: ${event.message}"
+                        } else {
+                            event.message
+                        },
+                        timestamp = event.recordedAt,
+                        metricType = event.type.name.lowercase()
+                    )
+                }
+                
+                // Also fetch legacy notifications for backwards compatibility
                 val notificationsResult = notificationRepository.getNotifications()
                 val notifications = notificationsResult.getOrElse { 
                     Log.w(TAG, "Failed to fetch notifications from API, using empty list: ${it.message}")
                     emptyList()
-                }
-                
-                // Find most urgent notification as current alert
-                val urgentNotification = notifications
-                    .filter { it.priority == NotificationPriority.HIGH || it.priority == NotificationPriority.URGENT }
-                    .filter { !it.isRead }
-                    .maxByOrNull { it.timestamp }
-                
-                val currentAlert = urgentNotification?.let { notif ->
-                    HealthAlert(
-                        title = notif.title,
-                        description = notif.message,
-                        timestamp = notif.timestamp,
-                        metricType = notif.type.name.lowercase()
-                    )
                 }
                 
                 // Mock location (Medellin, Colombia) - TODO: Implement real location tracking
@@ -255,11 +286,13 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                         currentAlert = currentAlert,
                         lastLocation = mockLocation,
                         notifications = notifications,
+                        biometricEvents = biometricEvents,
+                        unreadEventsCount = unreadCount,
                         isLoading = false
                     )
                 }
                 
-                Log.d(TAG, "Initial data loaded successfully with ${notifications.size} notifications from API")
+                Log.d(TAG, "Initial data loaded: ${biometricEvents.size} biometric events, ${notifications.size} notifications")
                 
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading initial data", e)
@@ -319,6 +352,72 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error refreshing notifications", e)
+            }
+        }
+    }
+    
+    /**
+     * Refresh biometric events from API.
+     * Called on pull-to-refresh in Vitals screen.
+     */
+    fun refreshBiometricEvents() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            
+            val isCaregiverMode = _uiState.value.isCaregiverMode
+            
+            try {
+                val eventsResult = biometricEventRepository.getEvents(limit = 20, page = 1, isCaregiverMode = isCaregiverMode)
+                eventsResult.fold(
+                    onSuccess = { response ->
+                        val biometricEvents = biometricEventRepository.mapToEvents(response, isCaregiverMode)
+                        
+                        // Find most urgent event for alert banner
+                        val urgentEvent = biometricEvents
+                            .filter { it.severity == EventSeverity.CRITICAL || it.severity == EventSeverity.WARNING }
+                            .filter { !it.isRead }
+                            .maxByOrNull { it.recordedAt }
+                        
+                        val currentAlert = urgentEvent?.let { event ->
+                            HealthAlert(
+                                title = when (event.severity) {
+                                    EventSeverity.CRITICAL -> "⚠️ Alerta Crítica"
+                                    EventSeverity.WARNING -> "⚠️ Advertencia"
+                                    else -> "Notificación"
+                                },
+                                description = if (isCaregiverMode && event.patientName != null) {
+                                    "${event.patientName}: ${event.message}"
+                                } else {
+                                    event.message
+                                },
+                                timestamp = event.recordedAt,
+                                metricType = event.type.name.lowercase()
+                            )
+                        }
+                        
+                        _uiState.update { state ->
+                            state.copy(
+                                biometricEvents = biometricEvents,
+                                currentAlert = currentAlert ?: state.currentAlert,
+                                isLoading = false,
+                                lastRefreshTime = System.currentTimeMillis()
+                            )
+                        }
+                        Log.d(TAG, "Biometric events refreshed: ${biometricEvents.size} events")
+                    },
+                    onFailure = { error ->
+                        Log.e(TAG, "Failed to refresh biometric events: ${error.message}")
+                        _uiState.update { it.copy(isLoading = false, errorMessage = error.message) }
+                    }
+                )
+                
+                // Also refresh unread count
+                val unreadCount = biometricEventRepository.getUnreadCount().getOrElse { 0 }
+                _uiState.update { it.copy(unreadEventsCount = unreadCount) }
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "Error refreshing biometric events", e)
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }
