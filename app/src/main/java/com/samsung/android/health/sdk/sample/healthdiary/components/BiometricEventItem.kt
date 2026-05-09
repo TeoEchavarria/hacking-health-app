@@ -48,11 +48,19 @@ fun BiometricEventItem(
         event.message
     }
     
+    // Background color based on severity for better visual distinction
+    val cardBackgroundColor = when {
+        !event.isRead && event.severity == EventSeverity.CRITICAL -> Color(0xFFFEF2F2) // light red
+        !event.isRead && event.severity == EventSeverity.WARNING -> Color(0xFFFFFBEB) // light amber
+        !event.isRead -> Color(0xFFF8FAFC) // light gray for unread info
+        else -> Color.White
+    }
+    
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(if (!event.isRead) Color(0xFFF8FAFC) else Color.White) // Highlighted if unread
+            .background(cardBackgroundColor)
             .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)

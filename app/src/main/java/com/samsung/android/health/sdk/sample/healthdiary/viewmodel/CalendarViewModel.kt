@@ -4,6 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricsHistoryResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricHistoryItem
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientHealthSummaryResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.HeartRateSummary
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.StepsSummary
@@ -43,7 +45,11 @@ data class BiometricAnalysisUiState(
     // Blood Pressure data
     val hasBPReadings: Boolean = false,
     val latestBPReading: BloodPressureReadingEntity? = null,
-    val bpClassificationLabel: String? = null
+    val bpClassificationLabel: String? = null,
+    // Biometrics History (for caregivers viewing full patient history)
+    val biometricsHistory: BiometricsHistoryResponse? = null,
+    val isLoadingHistory: Boolean = false,
+    val historyError: String? = null
 )
 
 /**
@@ -675,6 +681,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Load health summary for a specific patient from API (for caregivers viewing patient data).
+     * Also loads full biometrics history (30 days) for comprehensive view.
      */
     private suspend fun loadPatientHealthSummary(patientId: String, role: String) {
         val result = patientDataRepository.getPatientHealthSummary(patientId)
@@ -695,8 +702,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     patientName = summary.patientName,
                     role = role,
                     error = null,
-                    lastUpdatedText = lastUpdatedText
+                    lastUpdatedText = lastUpdatedText,
+                    isLoadingHistory = true  // Will load history next
                 )
+                
+                // Also load full biometrics history for caregivers
+                loadBiometricsHistory(patientId)
             },
             onFailure = { error ->
                 Log.e(TAG, "Failed to load health summary: ${error.message}")
@@ -707,6 +718,47 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 )
             }
         )
+    }
+    
+    /**
+     * Load full biometrics history for a patient (used by caregivers).
+     * Fetches 30 days of heart rate, steps, and sleep data.
+     */
+    private suspend fun loadBiometricsHistory(patientId: String) {
+        val result = patientDataRepository.getBiometricsHistory(
+            patientId = patientId,
+            limit = 100,
+            days = 30
+        )
+        
+        result.fold(
+            onSuccess = { history ->
+                Log.i(TAG, "Biometrics history loaded for patient $patientId: ${history.count} records, isEmpty=${history.isEmpty}")
+                _biometricState.value = _biometricState.value.copy(
+                    biometricsHistory = history,
+                    isLoadingHistory = false,
+                    historyError = null
+                )
+            },
+            onFailure = { error ->
+                Log.e(TAG, "Failed to load biometrics history: ${error.message}")
+                _biometricState.value = _biometricState.value.copy(
+                    isLoadingHistory = false,
+                    historyError = error.message
+                )
+            }
+        )
+    }
+    
+    /**
+     * Refresh biometrics history (can be called from UI).
+     */
+    fun refreshBiometricsHistory() {
+        val patientId = currentPatientId ?: return
+        viewModelScope.launch {
+            _biometricState.value = _biometricState.value.copy(isLoadingHistory = true)
+            loadBiometricsHistory(patientId)
+        }
     }
 
     /**

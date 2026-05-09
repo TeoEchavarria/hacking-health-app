@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
@@ -51,6 +52,7 @@ enum class BottomNavTab(
 fun TuSaludBottomBar(
     selectedTab: BottomNavTab,
     onTabSelected: (BottomNavTab) -> Unit,
+    vitalsUnreadCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -77,6 +79,7 @@ fun TuSaludBottomBar(
                 BottomNavItem(
                     tab = tab,
                     isSelected = tab == selectedTab,
+                    badgeCount = if (tab == BottomNavTab.VITALS) vitalsUnreadCount else 0,
                     onClick = { onTabSelected(tab) }
                 )
             }
@@ -88,6 +91,7 @@ fun TuSaludBottomBar(
 private fun BottomNavItem(
     tab: BottomNavTab,
     isSelected: Boolean,
+    badgeCount: Int = 0,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -120,12 +124,36 @@ private fun BottomNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = tab.label,
-            tint = contentColor,
-            modifier = Modifier.size(24.dp)
-        )
+        // Icon with badge
+        Box {
+            Icon(
+                imageVector = icon,
+                contentDescription = tab.label,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            
+            // Badge for unread notifications
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset { IntOffset(x = 12, y = -8) }
+                        .size(if (badgeCount > 9) 18.dp else 16.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFFEF4444)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                }
+            }
+        }
         
         Text(
             text = tab.label.uppercase(),

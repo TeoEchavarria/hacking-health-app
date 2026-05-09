@@ -3,6 +3,7 @@ package com.samsung.android.health.sdk.sample.healthdiary.repository
 import android.content.Context
 import android.util.Log
 import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricsHistoryResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientAlertsResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientDataResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientHealthSummaryResponse
@@ -363,6 +364,62 @@ class PatientDataRepository(private val context: Context) {
                 is java.net.UnknownHostException -> "Sin conexión a internet"
                 is java.net.SocketTimeoutException -> "Tiempo de espera agotado"
                 else -> e.message ?: "Error al solicitar sincronización"
+            }
+            Result.failure(Exception(friendlyMessage))
+        }
+    }
+    
+    /**
+     * Get full biometrics history for a patient.
+     * 
+     * Fetches heart rate, steps, and sleep history for displaying in charts and lists.
+     * 
+     * @param patientId ID of the patient
+     * @param limit Maximum records to return (default 50)
+     * @param days Number of days of history (1-30, default 30)
+     * @return Result containing biometrics history or error
+     */
+    suspend fun getBiometricsHistory(
+        patientId: String,
+        limit: Int = 50,
+        days: Int = 30
+    ): Result<BiometricsHistoryResponse> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+            
+            val response = apiService.getBiometricsHistory(
+                authorization = "Bearer $token",
+                patientId = patientId,
+                limit = limit,
+                days = days
+            )
+            
+            if (response.isSuccessful && response.body() != null) {
+                val data = response.body()!!
+                Log.i(TAG, "Fetched biometrics history for patient $patientId: ${data.count} records, isEmpty=${data.isEmpty}")
+                Result.success(data)
+            } else {
+                val errorBody = response.errorBody()?.string() ?: "Unknown error"
+                val errorMessage = when (response.code()) {
+                    401 -> return@withContext AuthEventBus.handleUnauthorized()
+                    403 -> "No tienes permiso para ver el historial de este paciente"
+                    404 -> "Paciente no encontrado"
+                    500 -> "Error del servidor"
+                    else -> "Error ${response.code()}"
+                }
+                Log.e(TAG, "Failed to get biometrics history: $errorMessage ($errorBody)")
+                Result.failure(Exception(errorMessage))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error fetching biometrics history", e)
+            val friendlyMessage = when (e) {
+                is java.net.UnknownHostException -> "Sin conexión a internet"
+                is java.net.SocketTimeoutException -> "Tiempo de espera agotado"
+                else -> e.message ?: "Error al obtener historial de biométricos"
             }
             Result.failure(Exception(friendlyMessage))
         }

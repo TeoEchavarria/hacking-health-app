@@ -32,6 +32,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HomeViewModel
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.LogoutState
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.ProfileViewModel
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.DeviceConnectionStatus
+import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.VitalsViewModel
 
 /**
  * Main Scaffold - Tu Salud
@@ -74,6 +75,10 @@ fun MainScaffold(
     }
     val dashboardUiState by healthDashboardViewModel.uiState.collectAsState()
     
+    // Vitals ViewModel for unread notifications count
+    val vitalsViewModel = remember { VitalsViewModel(context) }
+    val vitalsUiState by vitalsViewModel.uiState.collectAsState()
+    
     // Handle logout success
     LaunchedEffect(logoutState) {
         if (logoutState is LogoutState.Success) {
@@ -104,7 +109,8 @@ fun MainScaffold(
                 onTabSelected = { tab -> 
                     selectedTab = tab
                     showTrackingScreen = false // Reset tracking screen when changing tabs
-                }
+                },
+                vitalsUnreadCount = vitalsUiState.unreadEventsCount
             )
         },
         containerColor = SandboxBackground

@@ -1,5 +1,6 @@
 package com.samsung.android.health.sdk.sample.healthdiary.api
 
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricsHistoryResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientAlertsResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientDataResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientHealthSummaryResponse
@@ -156,4 +157,29 @@ interface PatientHealthApiService {
         @Path("patientId") patientId: String,
         @Query("days") days: Int = 7
     ): Response<HeartRateHistoryResponse>
+    
+    // =========================================
+    // Biometrics History Endpoint (Full History)
+    // =========================================
+    
+    /**
+     * Get full biometrics history for a patient.
+     * Returns heart rate, steps, and sleep history.
+     * 
+     * Used by caregivers to view patient's full biometric history
+     * beyond the 24-hour summary.
+     * 
+     * @param authorization Bearer token
+     * @param patientId ID of the patient
+     * @param limit Maximum records to return (default 50)
+     * @param days Number of days of history (1-30, default 30)
+     * @return Biometrics history with latest values and full history
+     */
+    @GET("/health/biometrics/{patientId}")
+    suspend fun getBiometricsHistory(
+        @Header("Authorization") authorization: String,
+        @Path("patientId") patientId: String,
+        @Query("limit") limit: Int = 50,
+        @Query("days") days: Int = 30
+    ): Response<BiometricsHistoryResponse>
 }
