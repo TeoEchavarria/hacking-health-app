@@ -17,9 +17,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricsHistoryResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricHistoryItem
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientHealthSummaryResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.MedicationWithTakes
 import com.samsung.android.health.sdk.sample.healthdiary.components.*
@@ -633,8 +636,9 @@ private fun BiometricAnalysisSection(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = SandboxPrimary,
-                    letterSpacing = 1.2.sp,
-                    fontSize = 10.sp,
+                    letterSpacing = 1.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
                 
@@ -658,6 +662,48 @@ private fun BiometricAnalysisSection(
                 )
             }
             
+            // Biometrics History Section for Caregivers
+            if (state.role == "caregiver" && state.biometricsHistory != null && !state.biometricsHistory.isEmpty) {
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(
+                    text = "HISTORIAL DE MEDICIONES",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = SandboxPrimary,
+                    letterSpacing = 1.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                
+                BiometricsHistorySection(history = state.biometricsHistory)
+            } else if (state.role == "caregiver" && state.isLoadingHistory) {
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(
+                    text = "HISTORIAL DE MEDICIONES",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = SandboxPrimary,
+                    letterSpacing = 1.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = SandboxPrimary,
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+            
             // Unavailable metrics - device limitation
             Spacer(modifier = Modifier.height(8.dp))
             
@@ -666,8 +712,9 @@ private fun BiometricAnalysisSection(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = SandboxSecondary,
-                letterSpacing = 1.2.sp,
-                fontSize = 10.sp,
+                letterSpacing = 1.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
             
@@ -745,13 +792,16 @@ private fun BiometricUnavailableCard(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = SandboxSecondary,
-                    letterSpacing = 1.2.sp,
-                    fontSize = 10.sp
+                    letterSpacing = 1.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = reason,
                     style = MaterialTheme.typography.bodySmall,
-                    color = SandboxSecondary
+                    color = SandboxSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -799,5 +849,183 @@ private fun generateDaySummaryDescription(state: BiometricAnalysisUiState): Stri
         parts.joinToString(". ") + "."
     } else {
         "Estado general estable."
+    }
+}
+
+/**
+ * Biometrics History Section for Caregivers.
+ * Shows the patient's biometric history from the last 30 days.
+ */
+@Composable
+private fun BiometricsHistorySection(
+    history: BiometricsHistoryResponse,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Latest values summary card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = SandboxSurfaceContainer)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Últimos valores registrados",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = SandboxOnSurface
+                )
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Heart Rate
+                    HistoryMetricItem(
+                        icon = "💓",
+                        label = "FC",
+                        value = history.getHeartRateDisplay(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    
+                    // Steps
+                    HistoryMetricItem(
+                        icon = "👣",
+                        label = "Pasos",
+                        value = history.getStepsDisplay(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    
+                    // Sleep
+                    HistoryMetricItem(
+                        icon = "😴",
+                        label = "Sueño",
+                        value = history.getSleepDisplay(),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+        
+        // Recent history entries
+        if (history.history.isNotEmpty()) {
+            Text(
+                text = "Registros recientes (${history.count})",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = SandboxSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            
+            // Show last 5 entries
+            history.history.take(5).forEach { item ->
+                HistoryEntryItem(item = item)
+            }
+        }
+    }
+}
+
+/**
+ * Single metric item in history summary.
+ */
+@Composable
+private fun HistoryMetricItem(
+    icon: String,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = icon,
+            fontSize = 20.sp
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = SandboxSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            color = SandboxOnSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Single history entry item.
+ */
+@Composable
+private fun HistoryEntryItem(
+    item: BiometricHistoryItem,
+    modifier: Modifier = Modifier
+) {
+    val (icon, typeLabel) = when (item.type) {
+        "heart_rate" -> "💓" to "Frecuencia Cardíaca"
+        "steps" -> "👣" to "Pasos"
+        "sleep" -> "😴" to "Sueño"
+        else -> "📊" to "Medición"
+    }
+    
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = icon,
+                fontSize = 18.sp
+            )
+            
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = typeLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = SandboxOnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = item.date ?: "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SandboxSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            
+            Text(
+                text = "${item.value ?: "-"}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = SandboxPrimary
+            )
+        }
     }
 }

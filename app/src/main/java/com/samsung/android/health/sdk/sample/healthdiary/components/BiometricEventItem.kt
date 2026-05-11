@@ -12,6 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -48,12 +52,17 @@ fun BiometricEventItem(
         event.message
     }
     
-    // Background color based on severity for better visual distinction
-    val cardBackgroundColor = when {
-        !event.isRead && event.severity == EventSeverity.CRITICAL -> Color(0xFFFEF2F2) // light red
-        !event.isRead && event.severity == EventSeverity.WARNING -> Color(0xFFFFFBEB) // light amber
-        !event.isRead -> Color(0xFFF8FAFC) // light gray for unread info
-        else -> Color.White
+    // Background and border colors based on severity for better visual distinction
+    val (cardBackgroundColor, borderColor) = when (event.severity) {
+        EventSeverity.CRITICAL -> Color(0xFFFEE2E2) to Color(0xFFEF4444) // red-100, red-500
+        EventSeverity.WARNING -> Color(0xFFFEF3C7) to Color(0xFFF59E0B) // amber-100, amber-500
+        EventSeverity.INFO -> {
+            if (!event.isRead) {
+                Color(0xFFEFF6FF) to Color(0xFF3B82F6) // blue-50, blue-500
+            } else {
+                Color.White to Color.Transparent
+            }
+        }
     }
     
     Row(
@@ -61,6 +70,20 @@ fun BiometricEventItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(cardBackgroundColor)
+            .then(
+                if (borderColor != Color.Transparent) {
+                    Modifier.drawBehind {
+                        drawRoundRect(
+                            color = borderColor,
+                            topLeft = Offset.Zero,
+                            size = Size(4.dp.toPx(), size.height),
+                            cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
