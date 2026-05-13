@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    
+    <!-- Marker pin shape - Blue for Caregiver -->
+    <path
+        android:fillColor="#1976D2"
+        android:pathData="M24,4C15.72,4 9,10.72 9,19c0,11.25 15,25 15,25s15,-13.75 15,-25C39,10.72 32.28,4 24,4z"/>
+    
+    <!-- Inner circle background -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,11m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"/>
+    
+    <!-- Shield icon for caregiver (protector) -->
+    <path
+        android:fillColor="#1976D2"
+        android:pathData="M24,7l-7,3.18v4.77c0,4.42 2.98,8.56 7,9.55c4.02,-0.99 7,-5.13 7,-9.55v-4.77L24,7zM24,18.5c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2s2,0.9 2,2S25.1,18.5 24,18.5z"/>
+    
+    <!-- Drop shadow effect hint -->
+    <path
+        android:fillColor="#00000033"
+        android:pathData="M24,44c0,0 -2,-0.5 -2,-2s2,-2 2,-2s2,0.5 2,2S24,44 24,44z"/>
+</vector>

@@ -6,6 +6,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationUpdateRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationUpdateResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PairedLocationResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.RelationLocationsResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.SharingToggleRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.SharingStatusResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationData
@@ -90,11 +91,11 @@ class LocationShareRepository(private val context: Context) {
     }
 
     /**
-     * Get the paired user's current location.
+     * Get both self and paired user's location.
      *
-     * @return Result containing the paired user's location or explanation message
+     * @return Result containing self and partner location with stale detection
      */
-    suspend fun getPairedLocation(): Result<PairedLocationResponse> = withContext(Dispatchers.IO) {
+    suspend fun getPairedLocation(): Result<RelationLocationsResponse> = withContext(Dispatchers.IO) {
         try {
             val token = TokenManager.getToken()
             if (token.isNullOrEmpty()) {
@@ -108,10 +109,13 @@ class LocationShareRepository(private val context: Context) {
 
             if (response.isSuccessful && response.body() != null) {
                 val result = response.body()!!
-                if (result.found) {
-                    Log.d(TAG, "Paired location found: ${result.location?.userName}")
+                if (result.hasRelation) {
+                    Log.d(TAG, "Relation found. Self: ${result.self?.name}, Partner: ${result.partner?.name}")
+                    if (result.partner?.locationStale == true) {
+                        Log.d(TAG, "Partner location is stale (> 15 min old)")
+                    }
                 } else {
-                    Log.d(TAG, "Paired location not available: ${result.message}")
+                    Log.d(TAG, "No active relation: ${result.message}")
                 }
                 Result.success(result)
             } else {

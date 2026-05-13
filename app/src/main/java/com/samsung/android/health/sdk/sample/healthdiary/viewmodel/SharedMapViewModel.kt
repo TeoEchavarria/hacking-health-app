@@ -5,7 +5,8 @@ import android.location.Location
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationData
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.PartnerLocationInfo
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.UserLocationInfo
 import com.samsung.android.health.sdk.sample.healthdiary.components.MapMarker
 import com.samsung.android.health.sdk.sample.healthdiary.repository.LocationShareRepository
 import com.samsung.android.health.sdk.sample.healthdiary.service.LocationSyncService
@@ -21,45 +22,83 @@ import kotlinx.coroutines.launch
 
 /**
  * UI State for the shared map screen.
+ * 
+ * Handles multiple states:
+ * - Loading: Initial data fetch
+ * - No Relation: User has no active pairing
+ * - Partner Sharing Disabled: Partner turned off location sharing
+ * - Location Stale: Partner's location is > 15 minutes old
+ * - Normal: Both locations available and fresh
  */
 data class SharedMapUiState(
     val isLoading: Boolean = true,
     val myLocation: Location? = null,
-    val pairedUserLocation: LocationData? = null,
-    val pairedUserName: String? = null,
+    val selfInfo: UserLocationInfo? = null,
+    val partnerInfo: PartnerLocationInfo? = null,
+    val hasRelation: Boolean = false,
     val errorMessage: String? = null,
+    val statusMessage: String? = null,  // For no-relation or sharing-disabled messages
     val isSharingEnabled: Boolean = true,
     val isLocationSyncRunning: Boolean = false,
     val lastUpdateTime: Long = 0
 ) {
+    // Computed properties for UI states
+    val showNoRelationMessage: Boolean get() = !hasRelation && !isLoading
+    val showPartnerSharingDisabled: Boolean get() = 
+        hasRelation && partnerInfo?.sharingEnabled == false && !isLoading
+    val showLocationStaleWarning: Boolean get() = 
+        hasRelation && partnerInfo?.locationStale == true && partnerInfo?.location != null
+    val partnerName: String? get() = partnerInfo?.name
+    val myRole: String get() = selfInfo?.role ?: "patient"
+    val partnerRole: String get() = partnerInfo?.role ?: "patient"
+    
     /**
-     * Get markers for the map.
+     * Get the time ago string for partner's location.
+     */
+    fun getPartnerLocationTimeAgo(): String? {
+        val lastSeenAt = partnerInfo?.lastSeenAt ?: return null
+        return getTimeAgo(lastSeenAt)
+    }
+    
+    /**
+     * Get markers for the map with role-based icons.
+     * 
+     * - Patient (person being cared for): Red marker with heart
+     * - Caregiver: Blue marker with shield
+     * - Stale patient location: Orange marker with warning
      */
     fun getMarkers(): List<MapMarker> {
         val markers = mutableListOf<MapMarker>()
         
+        // Add my location marker
         myLocation?.let { location ->
             markers.add(
                 MapMarker(
                     id = "me",
                     latitude = location.latitude,
                     longitude = location.longitude,
-                    title = "Mi ubicación",
+                    title = selfInfo?.name ?: "Mi ubicación",
                     snippet = "Tú estás aquí",
-                    isCurrentUser = true
+                    role = myRole,
+                    isCurrentUser = true,
+                    isStale = false
                 )
             )
         }
         
-        pairedUserLocation?.let { location ->
+        // Add partner location marker (if available and sharing enabled)
+        if (partnerInfo?.sharingEnabled == true && partnerInfo?.location != null) {
+            val loc = partnerInfo!!.location!!
             markers.add(
                 MapMarker(
-                    id = "paired",
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                    title = pairedUserName ?: "Usuario vinculado",
-                    snippet = "Última actualización: ${getTimeAgo(location.updatedAt)}",
-                    isCurrentUser = false
+                    id = "partner",
+                    latitude = loc.latitude,
+                    longitude = loc.longitude,
+                    title = partnerInfo!!.name,
+                    snippet = "Última actualización: ${getTimeAgo(loc.updatedAt ?: 0)}",
+                    role = partnerRole,
+                    isCurrentUser = false,
+                    isStale = partnerInfo!!.locationStale
                 )
             )
         }
@@ -68,6 +107,8 @@ data class SharedMapUiState(
     }
     
     private fun getTimeAgo(timestamp: Long): String {
+        if (timestamp == 0L) return "Desconocido"
+        
         val now = System.currentTimeMillis()
         val diff = now - timestamp
         
@@ -85,7 +126,8 @@ data class SharedMapUiState(
  *
  * Manages:
  * - Current user's GPS location (from LocationProvider)
- * - Paired user's location (from API via polling)
+ * - Self and partner location info (from API via polling)
+ * - Location stale detection
  * - Location sharing toggle
  * - Location sync service control
  */
@@ -252,20 +294,25 @@ class SharedMapViewModel(application: Application) : AndroidViewModel(applicatio
     private suspend fun fetchPairedLocation() {
         locationRepository.getPairedLocation()
             .onSuccess { response ->
-                if (response.found && response.location != null) {
-                    _uiState.value = _uiState.value.copy(
-                        pairedUserLocation = response.location,
-                        pairedUserName = response.location.userName,
-                        lastUpdateTime = System.currentTimeMillis(),
-                        isLoading = false
-                    )
+                _uiState.value = _uiState.value.copy(
+                    selfInfo = response.self,
+                    partnerInfo = response.partner,
+                    hasRelation = response.hasRelation,
+                    statusMessage = response.message,
+                    lastUpdateTime = System.currentTimeMillis(),
+                    isLoading = false
+                )
+                
+                if (response.hasRelation) {
+                    Log.d(TAG, "Relation found. Partner: ${response.partner?.name}")
+                    if (response.partner?.locationStale == true) {
+                        Log.d(TAG, "Partner location is stale")
+                    }
+                    if (response.partner?.sharingEnabled == false) {
+                        Log.d(TAG, "Partner has sharing disabled: ${response.partner?.sharingDisabledMessage}")
+                    }
                 } else {
-                    _uiState.value = _uiState.value.copy(
-                        pairedUserLocation = null,
-                        pairedUserName = null,
-                        isLoading = false
-                    )
-                    Log.d(TAG, "Paired location not available: ${response.message}")
+                    Log.d(TAG, "No active relation: ${response.message}")
                 }
             }
             .onFailure { error ->

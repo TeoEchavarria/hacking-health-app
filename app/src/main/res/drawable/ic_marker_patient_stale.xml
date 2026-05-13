@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    
+    <!-- Marker pin shape - Orange/Amber for Stale Patient location -->
+    <path
+        android:fillColor="#FF9800"
+        android:pathData="M24,4C15.72,4 9,10.72 9,19c0,11.25 15,25 15,25s15,-13.75 15,-25C39,10.72 32.28,4 24,4z"/>
+    
+    <!-- Inner circle background -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,11m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"/>
+    
+    <!-- Warning triangle icon for stale location -->
+    <path
+        android:fillColor="#FF9800"
+        android:pathData="M24,8l-8,14h16L24,8zM24.5,19h-1v-1h1V19zM24.5,17h-1v-4h1V17z"/>
+    
+    <!-- Clock indicator -->
+    <path
+        android:fillColor="#FF9800"
+        android:pathData="M31,17c1.1,0 2,0.9 2,2c0,1.1 -0.9,2 -2,2c-1.1,0 -2,-0.9 -2,-2C29,17.9 29.9,17 31,17z"/>
+    
+    <!-- Drop shadow effect hint -->
+    <path
+        android:fillColor="#00000033"
+        android:pathData="M24,44c0,0 -2,-0.5 -2,-2s2,-2 2,-2s2,0.5 2,2S24,44 24,44z"/>
+</vector>

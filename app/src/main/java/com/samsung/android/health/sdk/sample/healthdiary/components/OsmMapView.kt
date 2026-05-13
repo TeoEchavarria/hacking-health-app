@@ -21,6 +21,16 @@ import com.samsung.android.health.sdk.sample.healthdiary.R
 
 /**
  * Data class representing a location marker on the map.
+ * 
+ * @param id Unique identifier for the marker
+ * @param latitude GPS latitude
+ * @param longitude GPS longitude
+ * @param title Display title (user name)
+ * @param snippet Secondary text (e.g., "Última actualización: hace 5 min")
+ * @param role User role: "patient" or "caregiver" - determines marker icon/color
+ * @param isCurrentUser Whether this marker represents the current user
+ * @param isStale Whether the location is older than 15 minutes (shows warning icon)
+ * @param iconResId Optional custom icon resource (overrides role-based icon selection)
  */
 data class MapMarker(
     val id: String,
@@ -28,9 +38,31 @@ data class MapMarker(
     val longitude: Double,
     val title: String,
     val snippet: String? = null,
-    val iconResId: Int? = null,
-    val isCurrentUser: Boolean = false
-)
+    val role: String = "patient",  // "patient" or "caregiver"
+    val isCurrentUser: Boolean = false,
+    val isStale: Boolean = false,
+    val iconResId: Int? = null
+) {
+    /**
+     * Get the appropriate icon resource based on role and stale status.
+     * 
+     * Priority:
+     * 1. Custom iconResId if provided
+     * 2. Stale patient marker (orange with warning)
+     * 3. Patient marker (red with heart)
+     * 4. Caregiver marker (blue with shield)
+     */
+    fun getMarkerIcon(): Int {
+        iconResId?.let { return it }
+        
+        return when {
+            role == "patient" && isStale -> R.drawable.ic_marker_patient_stale
+            role == "patient" -> R.drawable.ic_marker_patient
+            role == "caregiver" -> R.drawable.ic_marker_caregiver
+            else -> R.drawable.ic_marker_patient  // Default fallback
+        }
+    }
+}
 
 /**
  * Composable wrapper for OpenStreetMap's MapView.
@@ -109,10 +141,8 @@ fun OsmMapView(
                 snippet = markerData.snippet
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 
-                // Set custom icon if provided
-                markerData.iconResId?.let { resId ->
-                    icon = ContextCompat.getDrawable(context, resId)
-                }
+                // Use role-based icon selection (patient=red, caregiver=blue, stale=orange)
+                icon = ContextCompat.getDrawable(context, markerData.getMarkerIcon())
             }
             mapView.overlays.add(marker)
             
@@ -124,12 +154,20 @@ fun OsmMapView(
             }
         }
         
-        // If no specific center, center on first marker
+        // If no specific center, fit all markers in view (initial load behavior)
         if (centerOnMarker == null && markers.isNotEmpty()) {
-            val firstMarker = markers.first()
-            mapView.controller.setCenter(
-                GeoPoint(firstMarker.latitude, firstMarker.longitude)
-            )
+            if (markers.size == 1) {
+                // Single marker: center on it
+                val singleMarker = markers.first()
+                mapView.controller.setCenter(
+                    GeoPoint(singleMarker.latitude, singleMarker.longitude)
+                )
+            } else {
+                // Multiple markers: fit all in view with padding
+                mapView.post {
+                    mapView.zoomToFitMarkers(markers, 0.002)
+                }
+            }
         }
         
         mapView.invalidate()

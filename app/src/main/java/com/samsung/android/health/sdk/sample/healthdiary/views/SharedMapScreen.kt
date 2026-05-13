@@ -107,7 +107,12 @@ fun SharedMapScreen(
                 isLoading = uiState.isLoading,
                 isSharingEnabled = uiState.isSharingEnabled,
                 isLocationSyncRunning = uiState.isLocationSyncRunning,
-                pairedUserName = uiState.pairedUserName,
+                partnerName = uiState.partnerName,
+                showNoRelation = uiState.showNoRelationMessage,
+                showPartnerSharingDisabled = uiState.showPartnerSharingDisabled,
+                showLocationStale = uiState.showLocationStaleWarning,
+                partnerLocationTimeAgo = uiState.getPartnerLocationTimeAgo(),
+                statusMessage = uiState.statusMessage,
                 onCenterOnMe = { viewModel.centerOnMyLocation() },
                 onRefresh = { viewModel.refreshPairedLocation() },
                 onToggleSharing = { viewModel.toggleSharing(it) },
@@ -130,7 +135,12 @@ private fun SharedMapContent(
     isLoading: Boolean,
     isSharingEnabled: Boolean,
     isLocationSyncRunning: Boolean,
-    pairedUserName: String?,
+    partnerName: String?,
+    showNoRelation: Boolean,
+    showPartnerSharingDisabled: Boolean,
+    showLocationStale: Boolean,
+    partnerLocationTimeAgo: String?,
+    statusMessage: String?,
     onCenterOnMe: () -> Unit,
     onRefresh: () -> Unit,
     onToggleSharing: (Boolean) -> Unit,
@@ -141,7 +151,7 @@ private fun SharedMapContent(
         // OpenStreetMap
         OsmMapView(
             markers = markers,
-            centerOnMarker = "me",
+            centerOnMarker = if (markers.size == 1) "me" else null,  // Auto-fit when multiple markers
             zoomLevel = 16.0,
             modifier = Modifier.fillMaxSize()
         )
@@ -149,9 +159,46 @@ private fun SharedMapContent(
         // Top bar with back button and title
         TopBar(
             onNavigateBack = onNavigateBack,
-            pairedUserName = pairedUserName,
+            pairedUserName = partnerName,
             modifier = Modifier.align(Alignment.TopCenter)
         )
+        
+        // Status banners (under top bar)
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 80.dp, start = 16.dp, end = 16.dp)
+        ) {
+            // No relation warning
+            if (showNoRelation) {
+                StatusBanner(
+                    message = statusMessage ?: "Conéctate con un cuidador para ver la ubicación compartida.",
+                    backgroundColor = Color(0xFFFFF3E0),  // Light orange
+                    iconColor = Color(0xFFE65100),  // Dark orange
+                    icon = Icons.Default.PersonAdd
+                )
+            }
+            
+            // Partner sharing disabled warning
+            if (showPartnerSharingDisabled) {
+                StatusBanner(
+                    message = "La persona cuidada ha desactivado compartir ubicación.",
+                    backgroundColor = Color(0xFFE3F2FD),  // Light blue
+                    iconColor = Color(0xFF1565C0),  // Dark blue
+                    icon = Icons.Default.VisibilityOff
+                )
+            }
+            
+            // Location stale warning
+            if (showLocationStale && partnerLocationTimeAgo != null) {
+                StatusBanner(
+                    message = "Última ubicación de ${partnerName ?: "tu vinculado"} $partnerLocationTimeAgo. Puede no ser actual.",
+                    backgroundColor = Color(0xFFFFF8E1),  // Light amber
+                    iconColor = Color(0xFFF9A825),  // Amber
+                    icon = Icons.Default.Warning
+                )
+            }
+        }
         
         // Control buttons (right side)
         ControlButtons(
@@ -168,7 +215,7 @@ private fun SharedMapContent(
         BottomInfoCard(
             isSharingEnabled = isSharingEnabled,
             isLocationSyncRunning = isLocationSyncRunning,
-            pairedUserName = pairedUserName,
+            pairedUserName = partnerName,
             onToggleSharing = onToggleSharing,
             onToggleSyncService = onToggleSyncService,
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -432,6 +479,51 @@ private fun LocationPermissionContent(
         
         TextButton(onClick = onNavigateBack) {
             Text("Volver", color = SandboxSecondary)
+        }
+    }
+}
+
+/**
+ * Status banner for displaying important messages about location state.
+ * 
+ * Used for:
+ * - No relation warning
+ * - Partner sharing disabled
+ * - Location stale warning
+ */
+@Composable
+private fun StatusBanner(
+    message: String,
+    backgroundColor: Color,
+    iconColor: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = backgroundColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = SandboxOnSurface
+            )
         }
     }
 }

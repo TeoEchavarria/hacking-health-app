@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    
+    <!-- Marker pin shape - Red/Orange for Patient (priority visibility) -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M24,4C15.72,4 9,10.72 9,19c0,11.25 15,25 15,25s15,-13.75 15,-25C39,10.72 32.28,4 24,4z"/>
+    
+    <!-- Inner circle background -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,11m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"/>
+    
+    <!-- Heart icon for patient (person being cared for) -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M24,22.5l-1.35,-1.23C18.4,17.47 16,15.25 16,12.5c0,-2.21 1.79,-4 4,-4c1.24,0 2.44,0.58 3.2,1.49C23.76,9.08 24.96,8.5 26.2,8.5c2.21,0 4,1.79 4,4c0,2.75 -2.4,4.97 -6.65,8.77L24,22.5z"/>
+    
+    <!-- Drop shadow effect hint -->
+    <path
+        android:fillColor="#00000033"
+        android:pathData="M24,44c0,0 -2,-0.5 -2,-2s2,-2 2,-2s2,0.5 2,2S24,44 24,44z"/>
+</vector>

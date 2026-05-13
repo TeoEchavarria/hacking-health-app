@@ -3,6 +3,7 @@ package com.samsung.android.health.sdk.sample.healthdiary.api
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationUpdateRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationUpdateResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.PairedLocationResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.RelationLocationsResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.SharingToggleRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.SharingStatusResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.LocationHistoryResponse
@@ -22,8 +23,8 @@ import retrofit2.http.Query
  *
  * Flow:
  * 1. App periodically calls updateLocation() to send GPS coordinates
- * 2. App calls getPairedLocation() to get the paired user's location
- * 3. Both locations are displayed on the shared map
+ * 2. App calls getPairedLocation() to get both self and partner's location
+ * 3. Both locations are displayed on the shared map with role-based markers
  */
 interface LocationApiService {
 
@@ -44,20 +45,20 @@ interface LocationApiService {
     ): Response<LocationUpdateResponse>
 
     /**
-     * Get the location of the paired user (caregiver or patient).
+     * Get locations of both self and paired user.
      *
-     * Returns location only if:
-     * - An active pairing exists
-     * - The paired user has sharing enabled
-     * - The location is recent (within 30 minutes)
+     * Returns:
+     * - self: Current user's name, avatar, role, and location
+     * - partner: Paired user's info with locationStale flag (if > 15 min old)
+     * - hasRelation: Whether an active pairing exists
      *
      * @param authorization Bearer token for authentication
-     * @return Paired user's location if available, or explanation message
+     * @return Both user locations with stale detection and role info
      */
     @GET("/api/location/paired")
     suspend fun getPairedLocation(
         @Header("Authorization") authorization: String
-    ): Response<PairedLocationResponse>
+    ): Response<RelationLocationsResponse>
 
     /**
      * Toggle location sharing preference.
