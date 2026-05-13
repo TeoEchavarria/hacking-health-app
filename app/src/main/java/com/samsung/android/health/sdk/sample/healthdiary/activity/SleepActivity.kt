@@ -5,13 +5,14 @@ package com.samsung.android.health.sdk.sample.healthdiary.activity
 
 import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import dagger.hilt.android.AndroidEntryPoint
 import com.github.mikephil.charting.components.Legend
 import com.github.mikephil.charting.components.LegendEntry
 import com.github.mikephil.charting.components.LimitLine
@@ -34,7 +35,6 @@ import com.samsung.android.health.sdk.sample.healthdiary.utils.resolveException
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showDatePickerDialogueBox
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showErrorToast
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showToast
-import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthViewModelFactory
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.SleepViewModel
 import com.samsung.android.sdk.health.data.data.HealthDataPoint
 import com.samsung.android.sdk.health.data.data.entries.SleepSession
@@ -43,19 +43,16 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
+@AndroidEntryPoint
 class SleepActivity : AppCompatActivity() {
 
-    private lateinit var sleepViewModel: SleepViewModel
+    private val sleepViewModel: SleepViewModel by viewModels()
     private lateinit var binding: SleepActivityBinding
     private lateinit var sleepAdapter: SleepAdapter
     private var startDate = currentDate
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        sleepViewModel = ViewModelProvider(
-            this, HealthViewModelFactory(this)
-        )[SleepViewModel::class.java]
 
         sleepAdapter = SleepAdapter()
 

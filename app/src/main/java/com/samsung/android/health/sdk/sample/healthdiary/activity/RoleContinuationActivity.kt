@@ -18,9 +18,11 @@ import com.samsung.android.health.sdk.sample.healthdiary.repository.PairingRepos
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxTheme
 import com.samsung.android.health.sdk.sample.healthdiary.views.ExistingLink
 import com.samsung.android.health.sdk.sample.healthdiary.views.RoleContinuationScreen
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 /**
  * Activity for continuing with an existing role and link.
@@ -33,7 +35,11 @@ import kotlinx.coroutines.withContext
  * - Continue with existing role → HealthMainActivity
  * - Choose new role → Clears current role and link, then RoleSelectionActivity
  */
+@AndroidEntryPoint
 class RoleContinuationActivity : ComponentActivity() {
+    
+    @Inject
+    lateinit var pairingRepository: PairingRepository
     
     companion object {
         private const val TAG = "RoleContinuationActivity"
@@ -112,8 +118,7 @@ class RoleContinuationActivity : ComponentActivity() {
                     
                     // Revoke the pairing on backend first (if exists)
                     if (pairingId.isNotEmpty()) {
-                        val repository = PairingRepository(this@RoleContinuationActivity)
-                        val result = repository.revokePairing(pairingId)
+                        val result = pairingRepository.revokePairing(pairingId)
                         
                         result.fold(
                             onSuccess = {

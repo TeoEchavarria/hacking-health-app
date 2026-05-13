@@ -6,7 +6,6 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.HealthMetricsRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.HeartRateSampleApi
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
-import com.samsung.android.health.sdk.sample.healthdiary.data.room.dao.WatchHealthDao
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.*
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.model.HealthDailySummary
@@ -33,7 +32,7 @@ class WatchHealthIngestionRepository(private val context: Context) {
         private const val TAG = "WatchHealthIngestion"
     }
     
-    private val watchHealthDao: WatchHealthDao by lazy {
+    private val watchHealthDao by lazy {
         AppDatabase.getDatabase(context).watchHealthDao()
     }
     

@@ -10,13 +10,17 @@ import com.samsung.android.sdk.health.data.HealthDataStore
 import com.samsung.android.sdk.health.data.data.HealthDataPoint
 import com.samsung.android.sdk.health.data.error.ResolvablePlatformException
 import com.samsung.android.sdk.health.data.request.DataTypes
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class ChooseFoodViewModel(private val healthDataStore: HealthDataStore) :
-    ViewModel() {
+@HiltViewModel
+class ChooseFoodViewModel @Inject constructor(
+    private val healthDataStore: HealthDataStore
+) : ViewModel() {
 
     private val _nutritionInsertResponse = MutableLiveData<Boolean>()
     private val _exceptionResponse = MutableStateFlow(Throwable("Default"))

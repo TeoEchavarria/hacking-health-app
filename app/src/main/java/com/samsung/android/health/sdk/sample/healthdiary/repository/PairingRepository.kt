@@ -30,7 +30,8 @@ class PairingRepository(private val context: Context) {
         private const val TAG = "PairingRepository"
     }
     
-    private val apiService = RetrofitClient.pairingApiService
+    private val pairingApiService = RetrofitClient.pairingApiService
+    private val pairingDao = AppDatabase.getDatabase(context).pairingDao()
     
     /**
      * Create a new pairing code for a patient.
@@ -46,7 +47,7 @@ class PairingRepository(private val context: Context) {
                 return@withContext Result.failure(Exception("Not authenticated"))
             }
             
-            val response = apiService.createPairingCode(
+            val response = pairingApiService.createPairingCode(
                 authorization = "Bearer $token",
                 request = CreatePairingCodeRequest()
             )
@@ -98,7 +99,7 @@ class PairingRepository(private val context: Context) {
                 return@withContext Result.failure(Exception("El código debe tener 6 dígitos"))
             }
             
-            val response = apiService.validatePairingCode(
+            val response = pairingApiService.validatePairingCode(
                 authorization = "Bearer $token",
                 request = ValidatePairingCodeRequest(code = code)
             )
@@ -153,7 +154,7 @@ class PairingRepository(private val context: Context) {
                 return@withContext Result.failure(Exception("Not authenticated"))
             }
             
-            val response = apiService.checkPairingStatus(
+            val response = pairingApiService.checkPairingStatus(
                 authorization = "Bearer $token",
                 pairingId = pairingId
             )
@@ -201,11 +202,10 @@ class PairingRepository(private val context: Context) {
                 return@withContext Result.failure(Exception("Not authenticated"))
             }
             
-            val pairingDao = AppDatabase.getDatabase(context).pairingDao()
             var totalSynced = 0
             
             // Fetch pairings where user is a patient
-            val patientResponse = apiService.listUserPairings(
+            val patientResponse = pairingApiService.listUserPairings(
                 authorization = "Bearer $token",
                 role = "patient"
             )
@@ -232,7 +232,7 @@ class PairingRepository(private val context: Context) {
             }
             
             // Fetch pairings where user is a caregiver
-            val caregiverResponse = apiService.listUserPairings(
+            val caregiverResponse = pairingApiService.listUserPairings(
                 authorization = "Bearer $token",
                 role = "caregiver"
             )
@@ -281,7 +281,7 @@ class PairingRepository(private val context: Context) {
                 return@withContext Result.failure(Exception("Not authenticated"))
             }
             
-            val response = apiService.revokePairing(
+            val response = pairingApiService.revokePairing(
                 authorization = "Bearer $token",
                 pairingId = pairingId
             )
@@ -292,7 +292,6 @@ class PairingRepository(private val context: Context) {
                     Log.i(TAG, "Pairing $pairingId revoked successfully")
                     
                     // Also update local database
-                    val pairingDao = AppDatabase.getDatabase(context).pairingDao()
                     pairingDao.updateStatus(pairingId, "revoked")
                     
                     Result.success(true)

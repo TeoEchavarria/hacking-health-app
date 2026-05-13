@@ -70,9 +70,8 @@ fun MainScaffold(
     val userName = homeUiState.userProfile.name.split(" ").firstOrNull() ?: ""
     
     // Health Dashboard ViewModel for connection status
-    val healthDashboardViewModel = remember { 
-        com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthDashboardViewModel(context) 
-    }
+    val healthDashboardViewModel: com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthDashboardViewModel = 
+        androidx.hilt.navigation.compose.hiltViewModel()
     val dashboardUiState by healthDashboardViewModel.uiState.collectAsState()
     
     // Vitals ViewModel for unread notifications count

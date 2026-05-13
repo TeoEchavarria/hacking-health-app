@@ -6,9 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.CreatePairingCodeResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.ValidatePairingCodeResponse
-import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
+import com.samsung.android.health.sdk.sample.healthdiary.data.room.dao.PairingDao
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.PairingEntity
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PairingRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * ViewModel for family pairing functionality.
@@ -24,15 +27,17 @@ import kotlinx.coroutines.launch
  * - Patient: Generate code, poll for status
  * - Caregiver: Enter code, validate
  */
-class PairingViewModel(private val context: Context) : ViewModel() {
+@HiltViewModel
+class PairingViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val repository: PairingRepository,
+    private val pairingDao: PairingDao
+) : ViewModel() {
     
     companion object {
         private const val TAG = "PairingViewModel"
         private const val POLLING_INTERVAL_MS = 3000L // Poll every 3 seconds
     }
-    
-    private val repository = PairingRepository(context)
-    private val pairingDao = AppDatabase.getDatabase(context).pairingDao()
     
     private val _uiState = MutableStateFlow<PairingUiState>(PairingUiState.Idle)
     val uiState: StateFlow<PairingUiState> = _uiState

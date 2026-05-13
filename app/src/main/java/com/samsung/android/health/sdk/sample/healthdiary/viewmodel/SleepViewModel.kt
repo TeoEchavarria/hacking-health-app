@@ -20,14 +20,18 @@ import com.samsung.android.sdk.health.data.request.DataType
 import com.samsung.android.sdk.health.data.request.DataTypes
 import com.samsung.android.sdk.health.data.request.IdFilter
 import com.samsung.android.sdk.health.data.request.Ordering
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDateTime
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class SleepViewModel(private val healthDataStore: HealthDataStore) :
-    ViewModel() {
+@HiltViewModel
+class SleepViewModel @Inject constructor(
+    private val healthDataStore: HealthDataStore
+) : ViewModel() {
 
     private val _exceptionResponse = MutableStateFlow(Throwable("Default"))
     private val _dailySleepData = MutableLiveData<List<HealthDataPoint>>()

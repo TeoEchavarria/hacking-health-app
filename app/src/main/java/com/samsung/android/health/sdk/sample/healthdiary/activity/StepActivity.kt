@@ -5,12 +5,13 @@ package com.samsung.android.health.sdk.sample.healthdiary.activity
 
 import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import dagger.hilt.android.AndroidEntryPoint
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.components.YAxis
 import com.github.mikephil.charting.data.Entry
@@ -24,23 +25,19 @@ import com.samsung.android.health.sdk.sample.healthdiary.utils.AppConstants.mini
 import com.samsung.android.health.sdk.sample.healthdiary.utils.resolveException
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showDatePickerDialogueBox
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showErrorToast
-import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthViewModelFactory
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.StepViewModel
 import com.samsung.android.sdk.health.data.data.AggregatedData
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class StepActivity : AppCompatActivity() {
 
     private lateinit var binding: StepActivityBinding
-    private lateinit var stepViewModel: StepViewModel
+    private val stepViewModel: StepViewModel by viewModels()
     private var startDate = currentDate
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        stepViewModel = ViewModelProvider(
-            this, HealthViewModelFactory(this)
-        )[StepViewModel::class.java]
 
         binding = DataBindingUtil
             .setContentView<StepActivityBinding>(this, R.layout.step)

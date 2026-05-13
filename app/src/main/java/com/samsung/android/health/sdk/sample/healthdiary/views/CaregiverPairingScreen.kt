@@ -50,15 +50,7 @@ fun CaregiverPairingScreen(
     onPairingSuccess: (String, String, String) -> Unit, // pairingId, patientId, patientName
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val viewModel: PairingViewModel = viewModel(
-        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-                return PairingViewModel(context) as T
-            }
-        }
-    )
+    val viewModel: PairingViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     
     val uiState by viewModel.uiState.collectAsState()
     val codeInput by viewModel.codeInput.collectAsState()

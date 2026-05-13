@@ -26,8 +26,10 @@ import com.samsung.android.health.sdk.sample.healthdiary.repository.PairingRepos
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxTheme
 import com.samsung.android.health.sdk.sample.healthdiary.views.RoleSelectionScreen
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.ui.WatchOnboardingActivity
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 /**
  * Activity for user role selection during onboarding.
@@ -38,7 +40,11 @@ import kotlinx.coroutines.withContext
  * 
  * This screen is shown once after login, before any other onboarding steps.
  */
+@AndroidEntryPoint
 class RoleSelectionActivity : ComponentActivity() {
+    
+    @Inject
+    lateinit var pairingRepository: PairingRepository
     
     companion object {
         private const val TAG = "RoleSelectionActivity"
@@ -103,8 +109,7 @@ class RoleSelectionActivity : ComponentActivity() {
             try {
                 // First, sync pairings from backend to ensure local DB is up-to-date
                 // This handles cases where app was reinstalled or data was cleared
-                val repository = PairingRepository(this@RoleSelectionActivity)
-                val syncResult = repository.syncPairingsFromBackend()
+                val syncResult = pairingRepository.syncPairingsFromBackend()
                 syncResult.fold(
                     onSuccess = { count ->
                         Log.i(TAG, "Synced $count pairings from backend")

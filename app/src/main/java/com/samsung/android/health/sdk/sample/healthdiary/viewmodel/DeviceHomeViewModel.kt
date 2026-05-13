@@ -1,6 +1,5 @@
 package com.samsung.android.health.sdk.sample.healthdiary.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.samsung.android.health.sdk.sample.healthdiary.data.repository.DeviceRepository
@@ -8,11 +7,13 @@ import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.Paired
 import com.samsung.android.health.sdk.sample.healthdiary.utils.ConnectionState
 import com.samsung.android.health.sdk.sample.healthdiary.utils.ConnectionStateManager
 import com.samsung.android.health.sdk.sample.healthdiary.utils.DeviceInfo
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class DeviceHomeUiState(
     val devices: List<PairedDeviceEntity> = emptyList(),
@@ -21,9 +22,10 @@ data class DeviceHomeUiState(
     val error: String? = null
 )
 
-class DeviceHomeViewModel(context: Context) : ViewModel() {
-
-    private val repository = DeviceRepository(context)
+@HiltViewModel
+class DeviceHomeViewModel @Inject constructor(
+    private val repository: DeviceRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DeviceHomeUiState())
     val uiState: StateFlow<DeviceHomeUiState> = _uiState.asStateFlow()

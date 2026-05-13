@@ -34,7 +34,7 @@ fun TrackingScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val viewModel = remember { TrackingViewModel(context) }
+    val viewModel: TrackingViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     
     Box(

@@ -3,7 +3,6 @@ package com.samsung.android.health.sdk.sample.healthdiary.data.repository
 import android.content.Context
 import com.samsung.android.health.sdk.sample.healthdiary.config.DeviceConfig
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
-import com.samsung.android.health.sdk.sample.healthdiary.data.room.dao.PairedDeviceDao
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.PairedDeviceEntity
 import com.samsung.android.health.sdk.sample.healthdiary.utils.ConnectionStateManager
 import com.samsung.android.health.sdk.sample.healthdiary.utils.DeviceInfo
@@ -17,8 +16,7 @@ import kotlinx.coroutines.withContext
  */
 class DeviceRepository(context: Context) {
     
-    private val pairedDeviceDao: PairedDeviceDao = 
-        AppDatabase.getDatabase(context).pairedDeviceDao()
+    private val pairedDeviceDao = AppDatabase.getDatabase(context).pairedDeviceDao()
     
     /**
      * Get all paired devices as Flow for reactive updates

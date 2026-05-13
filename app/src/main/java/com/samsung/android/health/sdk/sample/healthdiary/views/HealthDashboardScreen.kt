@@ -44,10 +44,10 @@ fun HealthDashboardScreen(
     onNavigateToStepsHistory: () -> Unit = {},
     onNavigateToSleepHistory: () -> Unit = {},
     onLogout: () -> Unit = {},
-    profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    viewModel: HealthDashboardViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val context = LocalContext.current
-    val viewModel = remember { HealthDashboardViewModel(context) }
     val uiState by viewModel.uiState.collectAsState()
     val logoutState by profileViewModel.logoutState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }

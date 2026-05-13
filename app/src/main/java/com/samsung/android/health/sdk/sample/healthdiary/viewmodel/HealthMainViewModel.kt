@@ -30,6 +30,7 @@ import com.samsung.android.sdk.health.data.request.LocalTimeGroupUnit
 import com.samsung.android.sdk.health.data.request.Ordering
 import com.samsung.android.sdk.health.data.request.ReadDataRequest
 import com.samsung.android.sdk.health.data.response.DataResponse
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,9 +38,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+import javax.inject.Inject
 
-class HealthMainViewModel(private val healthDataStore: HealthDataStore) :
-    ViewModel() {
+@HiltViewModel
+class HealthMainViewModel @Inject constructor(
+    private val healthDataStore: HealthDataStore
+) : ViewModel() {
 
     private val _permissionResponse = MutableStateFlow(Pair(AppConstants.WAITING, -1))
     private val _exceptionResponse = MutableStateFlow(Throwable("Default"))

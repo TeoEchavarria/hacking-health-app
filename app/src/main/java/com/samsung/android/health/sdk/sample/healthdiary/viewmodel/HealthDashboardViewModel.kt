@@ -17,11 +17,14 @@ import com.samsung.android.health.sdk.sample.healthdiary.utils.ConnectionState
 import com.samsung.android.health.sdk.sample.healthdiary.utils.ConnectionStateManager
 import com.samsung.android.health.sdk.sample.healthdiary.utils.LogType
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.DeviceConnectionMonitor
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.*
+import javax.inject.Inject
 
 /**
  * Connection status for UI display.
@@ -79,10 +82,12 @@ data class HealthDashboardUiState(
  * - Today's sleep hours
  * - Today's steps (cumulative daily total)
  */
-class HealthDashboardViewModel(private val context: Context) : ViewModel() {
-    
-    private val deviceRepository = DeviceRepository(context)
-    private val healthRepository = WatchHealthIngestionRepository(context)
+@HiltViewModel
+class HealthDashboardViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val deviceRepository: DeviceRepository,
+    private val healthRepository: WatchHealthIngestionRepository
+) : ViewModel() {
     
     private val _uiState = MutableStateFlow(HealthDashboardUiState())
     val uiState: StateFlow<HealthDashboardUiState> = _uiState.asStateFlow()

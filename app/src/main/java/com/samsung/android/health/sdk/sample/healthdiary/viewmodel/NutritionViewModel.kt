@@ -26,6 +26,7 @@ import com.samsung.android.sdk.health.data.request.DataType.NutritionType
 import com.samsung.android.sdk.health.data.request.DataType.NutritionType.MealType
 import com.samsung.android.sdk.health.data.request.DataTypes
 import com.samsung.android.sdk.health.data.request.Ordering
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import java.time.Instant
 import java.time.LocalDateTime
@@ -35,9 +36,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
-class NutritionViewModel(private val healthDataStore: HealthDataStore) :
-    ViewModel() {
+@HiltViewModel
+class NutritionViewModel @Inject constructor(
+    private val healthDataStore: HealthDataStore
+) : ViewModel() {
 
     private val _permissionResponse = MutableLiveData<Int>()
     private val _exceptionResponse = MutableStateFlow(Throwable("Default"))

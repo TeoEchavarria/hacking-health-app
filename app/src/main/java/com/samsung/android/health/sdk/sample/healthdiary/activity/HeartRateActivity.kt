@@ -4,13 +4,14 @@
 package com.samsung.android.health.sdk.sample.healthdiary.activity
 
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import dagger.hilt.android.AndroidEntryPoint
 import com.samsung.android.health.sdk.sample.healthdiary.HeartRateActivityBinding
 import com.samsung.android.health.sdk.sample.healthdiary.R
 import com.samsung.android.health.sdk.sample.healthdiary.adapters.HeartRateAdapter
@@ -23,23 +24,19 @@ import com.samsung.android.health.sdk.sample.healthdiary.utils.resolveException
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showDatePickerDialogueBox
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showErrorToast
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showToast
-import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthViewModelFactory
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HeartRateViewModel
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class HeartRateActivity : AppCompatActivity() {
 
     private lateinit var binding: HeartRateActivityBinding
     private lateinit var heartRateAdapter: HeartRateAdapter
-    private lateinit var heartRateViewModel: HeartRateViewModel
+    private val heartRateViewModel: HeartRateViewModel by viewModels()
     private var startDate = currentDate
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        heartRateViewModel = ViewModelProvider(
-            this, HealthViewModelFactory(this)
-        )[HeartRateViewModel::class.java]
 
         heartRateAdapter = HeartRateAdapter()
 

@@ -69,13 +69,14 @@ sealed class WatchConnectionState {
 @Composable
 fun WatchOnboardingScreen(
     onComplete: () -> Unit,
-    onSkip: () -> Unit
+    onSkip: () -> Unit,
+    deviceRepository: DeviceRepository? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     
-    // Repository for persisting device to database
-    val deviceRepository = remember { DeviceRepository(context) }
+    // Create repository if not provided
+    val repository = remember { deviceRepository ?: DeviceRepository(context) }
     
     // Bluetooth permissions
     val permissionsToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -201,7 +202,7 @@ fun WatchOnboardingScreen(
                         val connectedNode = (connectionState as? WatchConnectionState.Connected)?.node
                         if (connectedNode != null) {
                             // 1. Save to Room database
-                            deviceRepository.addDevice(
+                            repository.addDevice(
                                 deviceId = connectedNode.id,
                                 deviceName = connectedNode.displayName,
                                 boundNodeId = connectedNode.id,

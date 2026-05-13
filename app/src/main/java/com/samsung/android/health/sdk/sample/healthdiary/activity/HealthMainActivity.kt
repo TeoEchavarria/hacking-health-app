@@ -64,10 +64,9 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class HealthMainActivity : AppCompatActivity() {
 
-    private lateinit var healthMainViewModel: HealthMainViewModel
+    private val healthMainViewModel: HealthMainViewModel by viewModels()
     private lateinit var syncViewModel: SyncViewModel
     private val openWearablesViewModel: OpenWearablesViewModel by viewModels()
-    // private lateinit var binding: HealthMainBinding // Removed DataBinding
     private val debugGson = Gson()
 
     // #region agent log
@@ -172,7 +171,6 @@ class HealthMainActivity : AppCompatActivity() {
 
         try {
             val factory = HealthViewModelFactory(this)
-            healthMainViewModel = ViewModelProvider(this, factory)[HealthMainViewModel::class.java]
             syncViewModel = ViewModelProvider(this, factory)[SyncViewModel::class.java]
             // #region agent log
             debugLog("H2", "ViewModels initialized")
@@ -294,17 +292,6 @@ class HealthMainActivity : AppCompatActivity() {
             throw e
         }
 
-        /*
-        // Old UI Setup
-        binding = DataBindingUtil
-            .setContentView(this, R.layout.health_main)
-        binding.cvNutrition.setOnClickListener(this)
-        binding.cvStep.setOnClickListener(this)
-        binding.cvHeartRate.setOnClickListener(this)
-        binding.cvSleepTotal.setOnClickListener(this)
-        binding.versionValue.text = SdkVersion.getVersionName()
-        */
-
         /** Show toast on exception occurrence **/
 
         lifecycleScope.launch {
@@ -319,9 +306,6 @@ class HealthMainActivity : AppCompatActivity() {
         }
 
         collectResponse()
-        // observeMetricCards() // Disabled for now
-        // observeTodaySteps()
-        // observeTodaySleep()
         observeSyncState()
     }
 
@@ -348,29 +332,6 @@ class HealthMainActivity : AppCompatActivity() {
         openWearablesViewModel.onForeground()
     }
 
-    /*
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.connect_samsung_health, menu)
-        return super.onCreateOptionsMenu(menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean =
-        when (item.itemId) {
-            R.id.permission -> {
-                showToast(this, "Conectando con Samsung Health...\nSolicitando permisos de acceso a datos de salud")
-                healthMainViewModel.connectToSamsungHealth(this)
-                true
-            }
-            
-            R.id.sync -> {
-                showSyncDialog()
-                true
-            }
-
-            else -> false
-        }
-    */
-
     override fun onStop() {
         super.onStop()
         healthMainViewModel.setDefaultValueToExceptionResponse()
@@ -379,24 +340,6 @@ class HealthMainActivity : AppCompatActivity() {
         openWearablesViewModel.onBackground()
         openWearablesViewModel.setActivity(null)
     }
-
-    /*
-    override fun onClick(view: View?) {
-        when (view?.id) {
-            R.id.cv_nutrition -> {
-                val permSet = mutableSetOf(
-                    Permission.of(DataTypes.NUTRITION, AccessType.READ)
-                )
-                healthMainViewModel.checkForPermission(
-                    this,
-                    permSet,
-                    AppConstants.NUTRITION_ACTIVITY
-                )
-            }
-            // ... other cases
-        }
-    }
-    */
 
     private fun launchRespectiveActivity(activityId: Int) {
         val intent = when (activityId) {

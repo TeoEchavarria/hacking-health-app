@@ -1,14 +1,15 @@
 package com.samsung.android.health.sdk.sample.healthdiary.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.LocationPointEntity
 import com.samsung.android.health.sdk.sample.healthdiary.repository.TrackingRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import javax.inject.Inject
 
 /**
  * Tracking ViewModel
@@ -19,9 +20,10 @@ import kotlin.random.Random
  * - Battery level monitoring
  * - Auto-refresh simulation
  */
-class TrackingViewModel(context: Context) : ViewModel() {
-    
-    private val repository = TrackingRepository(context)
+@HiltViewModel
+class TrackingViewModel @Inject constructor(
+    private val repository: TrackingRepository
+) : ViewModel() {
     
     private val _uiState = MutableStateFlow(TrackingUiState())
     val uiState: StateFlow<TrackingUiState> = _uiState.asStateFlow()
