@@ -41,7 +41,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.workout.data.WorkoutSes
         PairingEntity::class,
         BloodPressureReadingEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -523,6 +523,34 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migration 15 → 16: add source / provider / stages columns to watch_steps and watch_sleep
+         * so that records can be attributed to a specific OpenWearables provider (Garmin, Oura, …)
+         * while remaining backward-compatible with rows previously written by the watch flow.
+         */
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // ---- watch_steps additions ----
+                database.execSQL("ALTER TABLE watch_steps ADD COLUMN goal INTEGER")
+                database.execSQL("ALTER TABLE watch_steps ADD COLUMN source TEXT NOT NULL DEFAULT 'watch'")
+                database.execSQL("ALTER TABLE watch_steps ADD COLUMN provider TEXT NOT NULL DEFAULT 'watch'")
+                database.execSQL("ALTER TABLE watch_steps ADD COLUMN dataQuality TEXT NOT NULL DEFAULT 'HIGH'")
+
+                // ---- watch_sleep additions ----
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN deepMinutes INTEGER")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN lightMinutes INTEGER")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN remMinutes INTEGER")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN awakeMinutes INTEGER")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN score INTEGER")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN startTime TEXT")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN endTime TEXT")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN isNap INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN source TEXT NOT NULL DEFAULT 'watch'")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN provider TEXT NOT NULL DEFAULT 'watch'")
+                database.execSQL("ALTER TABLE watch_sleep ADD COLUMN dataQuality TEXT NOT NULL DEFAULT 'HIGH'")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -530,7 +558,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "health_diary_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
                     .fallbackToDestructiveMigration() // Only for development
                     .build()
                 INSTANCE = instance

@@ -23,6 +23,14 @@ sealed class OpenWearablesState {
     data class Connected(val provider: String) : OpenWearablesState()
     object Syncing : OpenWearablesState()
     data class Error(val message: String) : OpenWearablesState()
+
+    // -- OpenWearables data-layer additions --
+    /** User has no wearable provider connected — show onboarding. */
+    object NoWearableConnected : OpenWearablesState()
+    /** Connected, but the most recent data point is older than the freshness threshold. */
+    data class DataStale(val provider: String, val lastUpdateEpochMillis: Long) : OpenWearablesState()
+    /** Connected provider does not support the requested feature (e.g. sleep stages). */
+    data class ProviderUnsupported(val provider: String, val feature: String) : OpenWearablesState()
 }
 
 /**

@@ -53,6 +53,10 @@ object NetworkModule {
     @Retention(AnnotationRetention.BINARY)
     annotation class GitHubRetrofit
 
+    @Qualifier
+    @Retention(AnnotationRetention.BINARY)
+    annotation class OpenWearablesRetrofit
+
     // =========================================
     // GSON
     // =========================================
@@ -298,6 +302,45 @@ object NetworkModule {
     @Singleton
     fun provideMedicationApiService(@MainRetrofit retrofit: Retrofit): MedicationApiService =
         retrofit.create(MedicationApiService::class.java)
+
+    // =========================================
+    // OPEN WEARABLES READ API
+    // =========================================
+
+    /**
+     * Dedicated Retrofit instance for the OpenWearables unified read API.
+     * Uses its own OkHttp client so that the [OpenWearablesAuthInterceptor]
+     * (bearer + auto-refresh) is scoped to OpenWearables calls only.
+     */
+    @Provides
+    @Singleton
+    @OpenWearablesRetrofit
+    fun provideOpenWearablesRetrofit(
+        contentTypeInterceptor: Interceptor,
+        customLoggingInterceptor: Interceptor,
+        gson: Gson
+    ): Retrofit {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(contentTypeInterceptor)
+            .addInterceptor(OpenWearablesAuthInterceptor())
+            .addInterceptor(customLoggingInterceptor)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl("https://hh-openwearables.fly.dev/")
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideOpenWearablesApiService(
+        @OpenWearablesRetrofit retrofit: Retrofit
+    ): OpenWearablesApiService = retrofit.create(OpenWearablesApiService::class.java)
 
     @Provides
     @Singleton
