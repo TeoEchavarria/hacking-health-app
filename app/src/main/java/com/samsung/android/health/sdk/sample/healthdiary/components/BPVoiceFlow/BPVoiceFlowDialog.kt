@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,8 @@ fun BPVoiceFlowDialog(
                 when {
                     currentState.isRecording -> RecordingContent(
                         durationMs = currentState.recordingDurationMs,
-                        maxDurationMs = AudioRecordingService.MAX_DURATION_MS,
+                        maxDurationMs = AudioRecordingService.MAX_RECORDING_DURATION_MS,
+                        minStopMs = AudioRecordingService.MIN_RECORDING_DURATION_MS,
                         onStop = onStopRecording,
                         onCancel = onDismiss
                     )
@@ -136,6 +138,7 @@ fun BPVoiceFlowDialog(
 private fun RecordingContent(
     durationMs: Long,
     maxDurationMs: Long,
+    minStopMs: Long,
     onStop: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -150,11 +153,32 @@ private fun RecordingContent(
         ),
         label = "pulseScale"
     )
-    
-    // Format duration as "Xs / 30s"
+
+    // Blinking REC indicator (alpha 1.0 -> 0.3 -> 1.0, 800ms)
+    val recAlpha by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(800, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "recBlink"
+    )
+
+    // Format duration as "M:SS / M:SS"
+    val elapsedLabel = formatDurationMmSs(durationMs)
+    val totalLabel = formatDurationMmSs(maxDurationMs)
     val durationSec = (durationMs / 1000).toInt()
     val maxSec = (maxDurationMs / 1000).toInt()
     val progress = durationMs.toFloat() / maxDurationMs.toFloat()
+
+    // Stop button is disabled until minStopMs has elapsed (avoid early accidental stops)
+    val canStop = durationMs >= minStopMs
+    val stopAlpha by animateFloatAsState(
+        targetValue = if (canStop) 1f else 0.4f,
+        animationSpec = tween(durationMillis = 250),
+        label = "stopFadeIn"
+    )
     
     Column(
         modifier = Modifier
@@ -186,15 +210,34 @@ private fun RecordingContent(
             fontWeight = FontWeight.Bold,
             color = SandboxOnSurface
         )
-        
-        // Timer display
-        Text(
-            text = "${durationSec}s / ${maxSec}s",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (durationSec >= maxSec - 5) MaterialTheme.colorScheme.error else SandboxPrimary
-        )
-        
+
+        // REC indicator + Timer (M:SS / M:SS)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .graphicsLayer { alpha = recAlpha }
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error)
+            )
+            Text(
+                text = "REC",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.graphicsLayer { alpha = recAlpha }
+            )
+            Text(
+                text = "$elapsedLabel / $totalLabel",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (durationSec >= maxSec - 10) MaterialTheme.colorScheme.error else SandboxPrimary
+            )
+        }
+
         // Progress bar
         LinearProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
@@ -202,24 +245,28 @@ private fun RecordingContent(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
-            color = if (durationSec >= maxSec - 5) MaterialTheme.colorScheme.error else SandboxPrimary,
+            color = if (durationSec >= maxSec - 10) MaterialTheme.colorScheme.error else SandboxPrimary,
         )
-        
+
         Text(
             text = "Di tu presión arterial, por ejemplo:\n\"Mi presión es 120 sobre 80, pulso 72\"",
             style = MaterialTheme.typography.bodyMedium,
             color = SandboxOnSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        
+
         Spacer(modifier = Modifier.height(8.dp))
-        
-        // Stop button (primary action)
+
+        // Stop button (primary action) — disabled for first MIN_RECORDING_DURATION_MS to avoid early accidental stops
         Button(
             onClick = onStop,
-            modifier = Modifier.fillMaxWidth(),
+            enabled = canStop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { alpha = stopAlpha },
             colors = ButtonDefaults.buttonColors(
-                containerColor = SandboxPrimary
+                containerColor = SandboxPrimary,
+                disabledContainerColor = SandboxPrimary
             )
         ) {
             Icon(
@@ -539,4 +586,14 @@ private fun ErrorContent(
             }
         }
     }
+}
+
+/**
+ * Format a duration in milliseconds as "M:SS" (e.g. "0:23", "1:47", "3:00").
+ */
+private fun formatDurationMmSs(ms: Long): String {
+    val totalSec = (ms / 1000).coerceAtLeast(0)
+    val minutes = totalSec / 60
+    val seconds = totalSec % 60
+    return "%d:%02d".format(minutes, seconds)
 }

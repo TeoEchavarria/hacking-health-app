@@ -226,4 +226,56 @@ object VitalsNotificationHelper {
         notificationManager.notify(notificationId, notification)
         Log.i(TAG, "Showed push notification: $title (alertType=$alertType)")
     }
+
+    /**
+     * Show a local anomaly notification for a routine watch metric that
+     * deviated from the expected range (e.g. heart rate out of bounds,
+     * extreme sleep duration). Triggered by on-device detection in
+     * `WatchHealthIngestionRepository` — no server round-trip required.
+     *
+     * @param context Application context
+     * @param title Short title (e.g. "Frecuencia cardíaca elevada")
+     * @param body Detailed body (e.g. "Tu frecuencia cardíaca promedio fue de 112 bpm")
+     * @param severity "critical" -> MAX priority, anything else -> HIGH
+     */
+    fun showLocalAnomalyNotification(
+        context: Context,
+        title: String,
+        body: String,
+        severity: String = "warning"
+    ) {
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val priority = if (severity == "critical") {
+            NotificationCompat.PRIORITY_MAX
+        } else {
+            NotificationCompat.PRIORITY_HIGH
+        }
+
+        val intent = Intent(context, HealthMainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("open_vitals", true)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_HR,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, HealthDiaryApp.CHANNEL_VITALS)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(priority)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .build()
+
+        notificationManager.notify(NOTIFICATION_ID_HR, notification)
+        Log.i(TAG, "Showed local anomaly notification: $title (severity=$severity)")
+    }
 }

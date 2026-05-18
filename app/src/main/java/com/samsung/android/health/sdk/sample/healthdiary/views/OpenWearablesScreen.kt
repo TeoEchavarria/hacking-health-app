@@ -174,6 +174,10 @@ private fun ConnectionStatusCard(
                     is OpenWearablesState.Error -> "Error: ${connectionState.message}"
                     is OpenWearablesState.Disconnected -> "Desconectado"
                     is OpenWearablesState.NotInitialized -> "No inicializado"
+                    is OpenWearablesState.NoWearableConnected -> "Sin wearable conectado"
+                    is OpenWearablesState.DataStale -> "Datos desactualizados (${connectionState.provider})"
+                    is OpenWearablesState.ProviderUnsupported ->
+                        "${connectionState.provider} no soporta ${connectionState.feature}"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,

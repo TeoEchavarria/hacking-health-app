@@ -662,8 +662,8 @@ private fun BiometricAnalysisSection(
                 )
             }
             
-            // Biometrics History Section for Caregivers
-            if (state.role == "caregiver" && state.biometricsHistory != null && !state.biometricsHistory.isEmpty) {
+            // Biometrics History Section (all roles with history data)
+            if (state.biometricsHistory != null && !state.biometricsHistory.isEmpty) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(
@@ -678,7 +678,7 @@ private fun BiometricAnalysisSection(
                 )
                 
                 BiometricsHistorySection(history = state.biometricsHistory)
-            } else if (state.role == "caregiver" && state.isLoadingHistory) {
+            } else if (state.isLoadingHistory) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(

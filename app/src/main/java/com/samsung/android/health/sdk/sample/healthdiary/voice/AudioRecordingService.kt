@@ -25,7 +25,10 @@ class AudioRecordingService(private val context: Context) {
     
     companion object {
         private const val TAG = "AudioRecordingService"
-        const val MAX_DURATION_MS = 30_000L  // 30 seconds max
+        const val MAX_RECORDING_DURATION_MS = 180_000L  // 3 minutes max
+        const val MIN_RECORDING_DURATION_MS = 3_000L    // minimum before allowing stop
+        // Backwards-compatible alias
+        const val MAX_DURATION_MS = MAX_RECORDING_DURATION_MS
         private const val TIMER_UPDATE_MS = 100L
     }
     
@@ -48,7 +51,7 @@ class AudioRecordingService(private val context: Context) {
                 _recordingDurationMs.value = System.currentTimeMillis() - startTimeMs
                 
                 // Auto-stop at max duration
-                if (_recordingDurationMs.value >= MAX_DURATION_MS) {
+                if (_recordingDurationMs.value >= MAX_RECORDING_DURATION_MS) {
                     Log.i(TAG, "⏱️ Max duration reached, auto-stopping")
                     stopRecording()
                 } else {
@@ -91,7 +94,7 @@ class AudioRecordingService(private val context: Context) {
                 setAudioSamplingRate(16000)  // Good for speech
                 setAudioEncodingBitRate(64000)  // Better quality for AAC
                 setOutputFile(outputFile?.absolutePath)
-                setMaxDuration(MAX_DURATION_MS.toInt())
+                setMaxDuration(MAX_RECORDING_DURATION_MS.toInt())
                 
                 setOnInfoListener { _, what, _ ->
                     when (what) {

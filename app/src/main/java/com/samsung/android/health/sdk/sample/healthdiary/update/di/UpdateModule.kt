@@ -1,7 +1,6 @@
 package com.samsung.android.health.sdk.sample.healthdiary.update.di
 
 import android.content.Context
-import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
 import com.samsung.android.health.sdk.sample.healthdiary.update.data.api.GitHubReleaseApi
 import com.samsung.android.health.sdk.sample.healthdiary.update.data.repository.UpdateRepository
 import com.samsung.android.health.sdk.sample.healthdiary.update.data.repository.UpdateRepositoryImpl
@@ -20,11 +19,10 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object UpdateModule {
 
-    @Provides
-    @Singleton
-    fun provideGitHubReleaseApi(): GitHubReleaseApi {
-        return RetrofitClient.gitHubReleaseApi
-    }
+    // NOTE: GitHubReleaseApi is provided by NetworkModule (the canonical, Hilt-based
+    // Retrofit pipeline). Do not re-declare it here — that causes a Dagger
+    // [DuplicateBindings] error when the dependency graph (e.g. workers / view-models)
+    // pulls it transitively from both modules.
 
     @Provides
     @Singleton

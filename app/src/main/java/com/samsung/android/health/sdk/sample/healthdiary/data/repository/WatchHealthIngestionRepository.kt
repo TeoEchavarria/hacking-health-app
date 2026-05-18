@@ -8,6 +8,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.models.HeartRateSam
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.*
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
+import com.samsung.android.health.sdk.sample.healthdiary.utils.VitalsNotificationHelper
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.model.HealthDailySummary
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.model.HeartRateSample
 import kotlinx.coroutines.Dispatchers
@@ -119,12 +120,33 @@ class WatchHealthIngestionRepository(private val context: Context) {
                 
                 Log.d(TAG, "Daily summary stored successfully")
                 
-                // === IMMEDIATE SYNC TO BACKEND ===
-                try {
-                    uploadToBackend(summary)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Backend sync failed (will retry via periodic worker): ${e.message}")
-                    // Data is already in local DB, will be synced by HealthSyncWorker
+                // === LOCAL ANOMALY DETECTION ===
+                // Routine metrics (steps, sleep) do not need an immediate
+                // backend round-trip — HealthSyncWorker syncs them every 6h.
+                // We only push to the backend right away when on-device
+                // analysis flags an anomalous value, and in that case we
+                // also raise a local notification for the user.
+                val anomaly = detectAnomaly(summary)
+                if (anomaly != null) {
+                    Log.w(TAG, "🚨 Anomaly detected: ${anomaly.title} — uploading immediately")
+                    try {
+                        uploadToBackend(summary)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Backend sync failed after anomaly (will retry via periodic worker): ${e.message}")
+                        // Data is already in local DB, will be synced by HealthSyncWorker
+                    }
+                    try {
+                        VitalsNotificationHelper.showLocalAnomalyNotification(
+                            context = context,
+                            title = anomaly.title,
+                            body = anomaly.body,
+                            severity = anomaly.severity
+                        )
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to show local anomaly notification: ${e.message}")
+                    }
+                } else {
+                    Log.i(TAG, "Routine data — no anomaly, deferring upload to periodic worker (every 6h)")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "DB_WRITE_ERROR: Failed to persist daily summary", e)
@@ -171,6 +193,82 @@ class WatchHealthIngestionRepository(private val context: Context) {
             Log.w(TAG, "BACKEND_SYNC: ❌ Failed - ${response.message}")
             throw Exception(response.message)
         }
+    }
+
+    /**
+     * Local anomaly description used to decide whether to bypass the
+     * deferred 6h sync and notify the user immediately.
+     */
+    private data class AnomalyInfo(
+        val title: String,
+        val body: String,
+        val severity: String  // "warning" | "critical"
+    )
+
+    /**
+     * Detect anomalous values in a daily summary, purely on-device.
+     *
+     * Thresholds are conservative — only clear outliers trigger an alert
+     * so we don't spam the user with notifications for borderline cases.
+     *
+     *   Heart rate (avg):
+     *     > 120 bpm or < 40 bpm  → CRITICAL
+     *     > 100 bpm or < 50 bpm  → WARNING
+     *   Sleep duration (when reported):
+     *     > 12h (720 min)        → WARNING (excessive)
+     *     1..179 min (< 3h)      → WARNING (insufficient)
+     *
+     * Returns null when all values are within the expected range.
+     */
+    private fun detectAnomaly(summary: HealthDailySummary): AnomalyInfo? {
+        // Heart rate first — most clinically meaningful
+        summary.avgHeartRate?.let { hr ->
+            when {
+                hr > 120 -> return AnomalyInfo(
+                    title = "Frecuencia cardíaca crítica",
+                    body = "Tu frecuencia cardíaca promedio fue de $hr bpm — muy elevada.",
+                    severity = "critical"
+                )
+                hr < 40 -> return AnomalyInfo(
+                    title = "Frecuencia cardíaca crítica",
+                    body = "Tu frecuencia cardíaca promedio fue de $hr bpm — muy baja.",
+                    severity = "critical"
+                )
+                hr > 100 -> return AnomalyInfo(
+                    title = "Frecuencia cardíaca elevada",
+                    body = "Tu frecuencia cardíaca promedio fue de $hr bpm.",
+                    severity = "warning"
+                )
+                hr < 50 -> return AnomalyInfo(
+                    title = "Frecuencia cardíaca baja",
+                    body = "Tu frecuencia cardíaca promedio fue de $hr bpm.",
+                    severity = "warning"
+                )
+            }
+        }
+
+        // Sleep duration anomalies — only when sleep was actually reported
+        summary.sleepMinutes?.let { mins ->
+            if (mins > 720) {
+                val hours = mins / 60
+                return AnomalyInfo(
+                    title = "Sueño excesivamente prolongado",
+                    body = "Dormiste ${hours}h, mucho más de lo habitual.",
+                    severity = "warning"
+                )
+            }
+            if (mins in 1..179) {
+                val h = mins / 60
+                val m = mins % 60
+                return AnomalyInfo(
+                    title = "Sueño insuficiente",
+                    body = "Dormiste solo ${h}h ${m}min — por debajo del mínimo recomendado.",
+                    severity = "warning"
+                )
+            }
+        }
+
+        return null
     }
     
     /**

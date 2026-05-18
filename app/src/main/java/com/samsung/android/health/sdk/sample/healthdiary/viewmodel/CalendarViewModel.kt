@@ -667,8 +667,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 patientName = null,
                 role = role,
                 error = null,
-                lastUpdatedText = lastUpdatedText
+                lastUpdatedText = lastUpdatedText,
+                isLoadingHistory = true  // Will load MongoDB history next
             )
+            
+            // Also load MongoDB historical data so patient can see their 30-day trends
+            loadBiometricsHistory(patientId)
         } catch (e: Exception) {
             Log.e(TAG, "📊 [LOCAL_DATA] ERROR loading local health summary", e)
             _biometricState.value = BiometricAnalysisUiState(

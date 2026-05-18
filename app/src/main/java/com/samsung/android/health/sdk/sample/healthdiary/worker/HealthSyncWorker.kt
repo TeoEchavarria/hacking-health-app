@@ -12,9 +12,14 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 /**
- * Periodic worker that syncs health data to backend every 15 minutes.
- * 
- * This ensures data reaches the backend even if immediate sync fails.
+ * Periodic worker that syncs health data to backend every 6 hours.
+ *
+ * Routine metrics (steps, sleep) do not change meaningfully in intervals
+ * shorter than a few hours, so a 15-minute cadence was wasteful (battery +
+ * bandwidth + server load). Anomalous values (HR out of range, extreme
+ * sleep) are uploaded immediately by `WatchHealthIngestionRepository`
+ * instead of waiting for this worker.
+ *
  * Runs with network constraint to only sync when connected.
  */
 class HealthSyncWorker(
@@ -25,32 +30,36 @@ class HealthSyncWorker(
     companion object {
         private const val TAG = "HealthSyncWorker"
         private const val WORK_NAME = "health_sync_periodic"
-        
+
+        // Routine biometric data (steps, sleep) does not need sub-hour
+        // resolution at the backend. 6h balances freshness and efficiency.
+        private const val SYNC_INTERVAL_HOURS = 6L
+
         /**
          * Schedule the periodic health sync worker.
-         * Runs every 15 minutes when network is available.
+         * Runs every SYNC_INTERVAL_HOURS when network is available.
          */
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            
+
             val request = PeriodicWorkRequestBuilder<HealthSyncWorker>(
-                15, TimeUnit.MINUTES
+                SYNC_INTERVAL_HOURS, TimeUnit.HOURS
             )
                 .setConstraints(constraints)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .build()
-            
+
             WorkManager.getInstance(context)
                 .enqueueUniquePeriodicWork(
                     WORK_NAME,
-                    ExistingPeriodicWorkPolicy.KEEP,
+                    ExistingPeriodicWorkPolicy.UPDATE,
                     request
                 )
-            
-            Log.i(TAG, "📅 Health sync worker scheduled (every 15 min)")
-            
+
+            Log.i(TAG, "📅 Health sync worker scheduled (every ${SYNC_INTERVAL_HOURS}h)")
+
             // Also trigger an immediate sync on first run
             triggerNow(context)
         }

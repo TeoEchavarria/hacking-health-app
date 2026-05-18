@@ -14,6 +14,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.model.*
 import com.samsung.android.health.sdk.sample.healthdiary.repository.BiometricEventRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PatientDataRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.NotificationRepository
+import com.samsung.android.health.sdk.sample.healthdiary.utils.VitalsNotificationHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -38,6 +39,9 @@ data class VitalsUiState(
     val biometricEvents: List<BiometricEvent> = emptyList(),
     val unreadEventsCount: Int = 0,
     val isLoading: Boolean = false,
+    val showAllEvents: Boolean = false,
+    val hasMoreEvents: Boolean = false,
+    val currentEventsPage: Int = 1,
     
     // Caregiver mode fields
     val isCaregiverMode: Boolean = false,
@@ -65,6 +69,9 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
     companion object {
         private const val TAG = "VitalsViewModel"
         private const val POLLING_INTERVAL_MS = 60_000L // 60 seconds
+        private const val PREFS_NAME = "vitals_notif_prefs"
+        private const val KEY_LAST_NOTIFIED_TS = "last_notified_event_ts"
+        private const val NEW_EVENT_WINDOW_MS = 10 * 60 * 1000L // 10 minutes
     }
     
     private val _uiState = MutableStateFlow(VitalsUiState())
@@ -232,12 +239,14 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                 val biometricEvents = eventsResult.fold(
                     onSuccess = { response ->
                         biometricEventRepository.mapToEvents(response, isCaregiverMode)
+                            .filter { it.severity == EventSeverity.WARNING || it.severity == EventSeverity.CRITICAL }
                     },
                     onFailure = { error ->
                         Log.w(TAG, "Failed to fetch biometric events: ${error.message}")
                         emptyList()
                     }
                 )
+                val hasMore = eventsResult.getOrNull()?.hasMore ?: false
                 
                 // Fetch unread count
                 val unreadCount = biometricEventRepository.getUnreadCount().getOrElse { 0 }
@@ -288,9 +297,14 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                         notifications = notifications,
                         biometricEvents = biometricEvents,
                         unreadEventsCount = unreadCount,
+                        hasMoreEvents = hasMore,
+                        currentEventsPage = 1,
                         isLoading = false
                     )
                 }
+                
+                // Fire OS notifications for new unread events
+                postOsNotificationsForNewEvents(biometricEvents)
                 
                 Log.d(TAG, "Initial data loaded: ${biometricEvents.size} biometric events, ${notifications.size} notifications")
                 
@@ -371,6 +385,7 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                 eventsResult.fold(
                     onSuccess = { response ->
                         val biometricEvents = biometricEventRepository.mapToEvents(response, isCaregiverMode)
+                            .filter { it.severity == EventSeverity.WARNING || it.severity == EventSeverity.CRITICAL }
                         
                         // Find most urgent event for alert banner
                         val urgentEvent = biometricEvents
@@ -399,10 +414,14 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                             state.copy(
                                 biometricEvents = biometricEvents,
                                 currentAlert = currentAlert ?: state.currentAlert,
+                                hasMoreEvents = response.hasMore,
+                                currentEventsPage = 1,
+                                showAllEvents = false,
                                 isLoading = false,
                                 lastRefreshTime = System.currentTimeMillis()
                             )
                         }
+                        postOsNotificationsForNewEvents(biometricEvents)
                         Log.d(TAG, "Biometric events refreshed: ${biometricEvents.size} events")
                     },
                     onFailure = { error ->
@@ -419,6 +438,76 @@ class VitalsViewModel(private val context: Context) : ViewModel() {
                 Log.e(TAG, "Error refreshing biometric events", e)
                 _uiState.update { it.copy(isLoading = false) }
             }
+        }
+    }
+    
+    /**
+     * Show all currently loaded events or load the next page if all are already visible.
+     * First tap: expands to show all fetched events (up to page limit).
+     * Subsequent taps: loads next page from API and appends.
+     */
+    fun showMoreEvents() {
+        val state = _uiState.value
+        if (!state.showAllEvents) {
+            _uiState.update { it.copy(showAllEvents = true) }
+        } else if (state.hasMoreEvents) {
+            loadMoreEvents()
+        }
+    }
+    
+    private fun loadMoreEvents() {
+        val state = _uiState.value
+        val nextPage = state.currentEventsPage + 1
+        viewModelScope.launch {
+            val isCaregiverMode = state.isCaregiverMode
+            val result = biometricEventRepository.getEvents(limit = 20, page = nextPage, isCaregiverMode = isCaregiverMode)
+            result.onSuccess { response ->
+                val moreEvents = biometricEventRepository.mapToEvents(response, isCaregiverMode)
+                    .filter { it.severity == EventSeverity.WARNING || it.severity == EventSeverity.CRITICAL }
+                _uiState.update { s ->
+                    s.copy(
+                        biometricEvents = s.biometricEvents + moreEvents,
+                        hasMoreEvents = response.hasMore,
+                        currentEventsPage = nextPage
+                    )
+                }
+                Log.d(TAG, "Loaded page $nextPage: ${moreEvents.size} more events")
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to load more events: ${error.message}")
+            }
+        }
+    }
+    
+    /**
+     * Fire an OS notification for each unread biometric event that arrived
+     * within the last [NEW_EVENT_WINDOW_MS] and hasn't been notified yet.
+     * Uses SharedPreferences to track the highest already-notified event timestamp.
+     */
+    private fun postOsNotificationsForNewEvents(events: List<BiometricEvent>) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
+        val lastNotifiedTs = prefs.getLong(KEY_LAST_NOTIFIED_TS, 0L)
+        val cutoff = System.currentTimeMillis() - NEW_EVENT_WINDOW_MS
+        
+        val newEvents = events.filter { !it.isRead && it.recordedAt > lastNotifiedTs && it.recordedAt > cutoff }
+        
+        var maxTs = lastNotifiedTs
+        newEvents.forEach { event ->
+            val severity = if (event.severity == EventSeverity.CRITICAL) "critical" else "warning"
+            val title = when (event.severity) {
+                EventSeverity.CRITICAL -> "⚠️ Alerta Crítica de Salud"
+                EventSeverity.WARNING -> "⚠️ Advertencia de Salud"
+                else -> "Notificación de Salud"
+            }
+            VitalsNotificationHelper.showLocalAnomalyNotification(context, title, event.message, severity)
+            if (event.recordedAt > maxTs) maxTs = event.recordedAt
+        }
+        
+        if (maxTs > lastNotifiedTs) {
+            prefs.edit().putLong(KEY_LAST_NOTIFIED_TS, maxTs).apply()
+        }
+        
+        if (newEvents.isNotEmpty()) {
+            Log.i(TAG, "Posted ${newEvents.size} OS notifications for new events")
         }
     }
     

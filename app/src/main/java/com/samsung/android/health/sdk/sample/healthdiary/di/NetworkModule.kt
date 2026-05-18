@@ -309,21 +309,27 @@ object NetworkModule {
 
     /**
      * Dedicated Retrofit instance for the OpenWearables unified read API.
-     * Uses its own OkHttp client so that the [OpenWearablesAuthInterceptor]
-     * (bearer + auto-refresh) is scoped to OpenWearables calls only.
+     *
+     * We build the OkHttp client inline (instead of injecting the shared
+     * `Interceptor` providers) because the module exposes two unqualified
+     * `@Provides Interceptor` bindings — injecting `Interceptor` by type
+     * would trip Dagger's `[DuplicateBindings]` check.
      */
     @Provides
     @Singleton
     @OpenWearablesRetrofit
-    fun provideOpenWearablesRetrofit(
-        contentTypeInterceptor: Interceptor,
-        customLoggingInterceptor: Interceptor,
-        gson: Gson
-    ): Retrofit {
+    fun provideOpenWearablesRetrofit(gson: Gson): Retrofit {
         val client = OkHttpClient.Builder()
-            .addInterceptor(contentTypeInterceptor)
+            .addInterceptor { chain ->
+                val r = chain.request().newBuilder()
+                    .header(ApiConstants.HEADER_CONTENT_TYPE, ApiConstants.CONTENT_TYPE_JSON)
+                    .build()
+                chain.proceed(r)
+            }
             .addInterceptor(OpenWearablesAuthInterceptor())
-            .addInterceptor(customLoggingInterceptor)
+            .addInterceptor(HttpLoggingInterceptor { msg ->
+                Log.d("OW_API", msg)
+            }.apply { level = HttpLoggingInterceptor.Level.BASIC })
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)

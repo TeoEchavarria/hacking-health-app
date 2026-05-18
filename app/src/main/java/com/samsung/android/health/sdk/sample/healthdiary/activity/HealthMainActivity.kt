@@ -69,6 +69,10 @@ class HealthMainActivity : AppCompatActivity() {
     private val openWearablesViewModel: OpenWearablesViewModel by viewModels()
     private val debugGson = Gson()
 
+    companion object {
+        private const val REQUEST_CODE_HEALTH_PERMISSIONS = 1001
+    }
+
     // #region agent log
     private fun debugLog(hypothesisId: String, message: String, data: Map<String, Any?> = emptyMap()) {
         // Debug logging - only outputs to Logcat in debug builds
@@ -307,6 +311,48 @@ class HealthMainActivity : AppCompatActivity() {
 
         collectResponse()
         observeSyncState()
+        requestRuntimePermissions()
+    }
+
+    /**
+     * Request POST_NOTIFICATIONS (Android 13+) and BODY_SENSORS at runtime,
+     * so the app can display watch-based health alerts as local OS notifications.
+     */
+    private fun requestRuntimePermissions() {
+        val permissionsNeeded = mutableListOf<String>()
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                permissionsNeeded.add(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (checkSelfPermission(android.Manifest.permission.BODY_SENSORS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            permissionsNeeded.add(android.Manifest.permission.BODY_SENSORS)
+        }
+        if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            permissionsNeeded.add(android.Manifest.permission.ACTIVITY_RECOGNITION)
+        }
+
+        if (permissionsNeeded.isNotEmpty()) {
+            requestPermissions(permissionsNeeded.toTypedArray(), REQUEST_CODE_HEALTH_PERMISSIONS)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_CODE_HEALTH_PERMISSIONS) {
+            val notifIdx = permissions.indexOf(android.Manifest.permission.POST_NOTIFICATIONS)
+            if (notifIdx != -1 && grantResults[notifIdx] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Log.i("HealthMainActivity", "POST_NOTIFICATIONS permission granted")
+            }
+        }
     }
 
     private fun checkBatteryOptimizations() {

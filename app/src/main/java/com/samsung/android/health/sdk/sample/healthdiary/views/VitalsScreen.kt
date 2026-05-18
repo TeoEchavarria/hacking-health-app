@@ -180,7 +180,9 @@ fun VitalsScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    uiState.biometricEvents.take(5).forEach { event ->
+                    val eventsToShow = if (uiState.showAllEvents) uiState.biometricEvents
+                                       else uiState.biometricEvents.take(5)
+                    eventsToShow.forEach { event ->
                         BiometricEventItem(
                             event = event,
                             isCaregiverMode = uiState.isCaregiverMode,
@@ -196,16 +198,16 @@ fun VitalsScreen(
                 }
             }
             
-            // "Ver más" button (if more than 5 events)
-            if (uiState.biometricEvents.size > 5) {
+            // "Ver más" / "Cargar más" button
+            val showVerMas = !uiState.showAllEvents && uiState.biometricEvents.size > 5
+            val showCargarMas = uiState.showAllEvents && uiState.hasMoreEvents
+            if (showVerMas || showCargarMas) {
                 TextButton(
-                    onClick = {
-                        Toast.makeText(context, "Ver más notificaciones", Toast.LENGTH_SHORT).show()
-                    },
+                    onClick = { viewModel.showMoreEvents() },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
                     Text(
-                        text = "Ver más",
+                        text = if (showCargarMas) "Cargar más" else "Ver más",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = SandboxPrimary
