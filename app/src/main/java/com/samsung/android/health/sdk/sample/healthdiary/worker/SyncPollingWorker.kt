@@ -41,7 +41,13 @@ class SyncPollingWorker(
                 .addTag(WORK_NAME)
                 .build()
             
-            WorkManager.getInstance(context).enqueue(request)
+            // Use unique work to prevent multiple parallel poller instances
+            // accumulating across app launches (which would multiply API calls).
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
             Log.i(TAG, "🔄 Sync polling started")
         }
         
@@ -127,7 +133,14 @@ class SyncPollingWorker(
             .addTag(WORK_NAME)
             .build()
         
-        WorkManager.getInstance(applicationContext).enqueue(nextRequest)
+        // KEEP: if another scheduleNext() already ran, don't replace the
+        // pending one (would reset the delay). Together with REPLACE in
+        // start(), this guarantees exactly one active poller at a time.
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            nextRequest
+        )
         Log.d(TAG, "📆 Next poll scheduled in $POLL_INTERVAL_MINUTES minute(s)")
     }
 }

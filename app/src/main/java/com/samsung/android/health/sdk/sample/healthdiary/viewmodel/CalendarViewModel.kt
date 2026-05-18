@@ -14,6 +14,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.models.Medication
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.MedicationWithTakes
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.CalendarEvent
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.MonthlyReportResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.FullUserProfileResponse
 import com.samsung.android.health.sdk.sample.healthdiary.data.repository.WatchHealthIngestionRepository
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.BloodPressureReadingEntity
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -122,6 +125,22 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     // Store current patient ID for caregiver mode
     private var currentPatientId: String? = null
     private var currentUserRole: String = "none"
+
+    // Cached profile to avoid duplicate /user/profile/full requests fired by
+    // the multiple init-time loaders and sensor Flow observers. The mutex
+    // serializes the first concurrent miss so we issue a single network call.
+    private var cachedProfile: FullUserProfileResponse? = null
+    private val profileMutex = Mutex()
+
+    private suspend fun getCachedProfile(): Result<FullUserProfileResponse> {
+        cachedProfile?.let { return Result.success(it) }
+        return profileMutex.withLock {
+            cachedProfile?.let { return@withLock Result.success(it) }
+            val result = userRepository.getFullProfile()
+            result.getOrNull()?.let { cachedProfile = it }
+            result
+        }
+    }
 
     private val _calendarState = MutableStateFlow(CalendarUiState())
     val calendarState: StateFlow<CalendarUiState> = _calendarState.asStateFlow()
@@ -247,7 +266,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             _medicationsState.value = MedicationsUiState(isLoading = true)
             
             // First, get user profile to determine role
-            val profileResult = userRepository.getFullProfile()
+            val profileResult = getCachedProfile()
             
             profileResult.fold(
                 onSuccess = { profile ->
@@ -464,7 +483,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 if (currentState.role == "patient" && hrEntity != null) {
                     Log.i(TAG, "Heart rate updated: ${hrEntity.bpm} BPM - refreshing display")
                     // Refresh the local data to update UI
-                    val profile = userRepository.getFullProfile().getOrNull()
+                    val profile = getCachedProfile().getOrNull()
                     if (profile != null) {
                         loadLocalHealthSummary(profile.id, profile.role ?: "patient")
                     }
@@ -479,7 +498,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 val currentState = _biometricState.value
                 if (currentState.role == "patient" && stepsEntity != null) {
                     Log.i(TAG, "Steps updated: ${stepsEntity.steps} - refreshing display")
-                    val profile = userRepository.getFullProfile().getOrNull()
+                    val profile = getCachedProfile().getOrNull()
                     if (profile != null) {
                         loadLocalHealthSummary(profile.id, profile.role ?: "patient")
                     }
@@ -495,7 +514,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private fun observeBloodPressureReadings() {
         viewModelScope.launch {
             // Get user profile first to get userId
-            val profileResult = userRepository.getFullProfile()
+            val profileResult = getCachedProfile()
             val userId = profileResult.getOrNull()?.id
             if (userId == null) {
                 Log.w(TAG, "No user ID available for BP observation")
@@ -544,7 +563,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             _biometricState.value = BiometricAnalysisUiState(isLoading = true)
             
             // First, get user profile to determine role
-            val profileResult = userRepository.getFullProfile()
+            val profileResult = getCachedProfile()
             
             profileResult.fold(
                 onSuccess = { profile ->

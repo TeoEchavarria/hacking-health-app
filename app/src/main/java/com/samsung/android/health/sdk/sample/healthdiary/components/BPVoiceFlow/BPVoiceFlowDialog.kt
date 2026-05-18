@@ -63,65 +63,78 @@ fun BPVoiceFlowDialog(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
+            // Animate only on screen transitions, not on intra-screen field
+            // changes (e.g. recordingDurationMs ticks every 100ms which would
+            // otherwise re-trigger the fade and cause visible flicker).
+            val screenKey = when {
+                state.isRecording -> "recording"
+                state.isUploading -> "uploading"
+                state.showCrisisDialog -> "crisis"
+                state.showLowConfidenceDialog -> "lowConfidence"
+                state.showSuccessDialog && !state.submissionSuccess -> "confirm"
+                state.submissionSuccess -> "submitted"
+                state.error != null -> "error"
+                else -> "idle"
+            }
             AnimatedContent(
-                targetState = state,
+                targetState = screenKey,
                 transitionSpec = {
                     fadeIn() togetherWith fadeOut()
                 },
                 label = "bpFlowContent"
-            ) { currentState ->
-                when {
-                    currentState.isRecording -> RecordingContent(
-                        durationMs = currentState.recordingDurationMs,
+            ) { key ->
+                when (key) {
+                    "recording" -> RecordingContent(
+                        durationMs = state.recordingDurationMs,
                         maxDurationMs = AudioRecordingService.MAX_RECORDING_DURATION_MS,
                         minStopMs = AudioRecordingService.MIN_RECORDING_DURATION_MS,
                         onStop = onStopRecording,
                         onCancel = onDismiss
                     )
-                    
-                    currentState.isUploading -> UploadingContent()
-                    
-                    currentState.showCrisisDialog -> BPCrisisAlert(
-                        crisis = currentState.crisisDetected!!,
-                        parseResult = currentState.parseResult,
+
+                    "uploading" -> UploadingContent()
+
+                    "crisis" -> BPCrisisAlert(
+                        crisis = state.crisisDetected!!,
+                        parseResult = state.parseResult,
                         onAcknowledge = onConfirm,
                         onDismiss = onDismiss
                     )
-                    
-                    currentState.showLowConfidenceDialog -> LowConfidenceCard(
-                        parseResult = currentState.parseResult,
-                        validationError = currentState.validationError,
+
+                    "lowConfidence" -> LowConfidenceCard(
+                        parseResult = state.parseResult,
+                        validationError = state.validationError,
                         onRetry = onRetry,
                         onEditConfirm = onEditValues,
                         onDismiss = onDismiss
                     )
-                    
-                    currentState.showSuccessDialog && !currentState.submissionSuccess -> ConfirmReadingContent(
-                        parseResult = currentState.parseResult!!,
-                        classification = currentState.classification,
+
+                    "confirm" -> ConfirmReadingContent(
+                        parseResult = state.parseResult!!,
+                        classification = state.classification,
                         onConfirm = onConfirm,
                         onEdit = { onEditValues(
-                            currentState.parseResult.systolic ?: 120,
-                            currentState.parseResult.diastolic ?: 80,
-                            currentState.parseResult.pulse
+                            state.parseResult.systolic ?: 120,
+                            state.parseResult.diastolic ?: 80,
+                            state.parseResult.pulse
                         ) },
                         onRetry = onRetry
                     )
-                    
-                    currentState.submissionSuccess -> BPReadingConfirmation(
-                        parseResult = currentState.parseResult!!,
-                        classification = currentState.classification!!,
+
+                    "submitted" -> BPReadingConfirmation(
+                        parseResult = state.parseResult!!,
+                        classification = state.classification!!,
                         onDone = onDismiss
                     )
-                    
-                    currentState.error != null -> ErrorContent(
-                        error = currentState.error,
-                        needsLanguagePack = currentState.needsLanguagePack,
+
+                    "error" -> ErrorContent(
+                        error = state.error!!,
+                        needsLanguagePack = state.needsLanguagePack,
                         onRetry = onRetry,
                         onDismiss = onDismiss,
                         onOpenSettings = onOpenLanguageSettings
                     )
-                    
+
                     else -> {
                         // Default/idle state - should not be shown in dialog
                         Box(Modifier.padding(24.dp)) {
