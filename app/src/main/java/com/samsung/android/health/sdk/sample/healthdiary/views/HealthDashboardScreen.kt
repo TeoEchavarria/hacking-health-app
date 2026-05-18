@@ -94,7 +94,7 @@ fun HealthDashboardScreen(
                 Spacer(modifier = Modifier.width(48.dp))
 
                 SandboxHeader(
-                    title = "Health Diary",
+                    title = "Mi Salud",
                     variant = HeaderVariant.Medium,
                     modifier = Modifier.weight(1f)
                 )
@@ -102,7 +102,7 @@ fun HealthDashboardScreen(
                 IconButton(onClick = { showLogoutDialog = true }) {
                     Icon(
                         imageVector = Icons.Default.ExitToApp,
-                        contentDescription = "Logout",
+                        contentDescription = "Cerrar sesión",
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -123,7 +123,7 @@ fun HealthDashboardScreen(
 
             // Health Metrics Section
             Text(
-                text = "Today's Health",
+                text = "Salud de hoy",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -141,9 +141,9 @@ fun HealthDashboardScreen(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Default.Favorite,
                     iconColor = Color(0xFFE53935),
-                    title = "Heart Rate",
+                    title = "Frecuencia cardíaca",
                     value = uiState.currentHeartRate?.toString(),
-                    unit = "bpm",
+                    unit = "lpm",
                     subtitle = uiState.heartRateTimestamp,
                     isLoading = uiState.isLoadingMetrics,
                     onClick = onNavigateToHeartRateHistory
@@ -154,12 +154,12 @@ fun HealthDashboardScreen(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Default.Bedtime,
                     iconColor = Color(0xFF5E35B1),
-                    title = "Sleep",
+                    title = "Sueño",
                     value = uiState.todaySleepHours?.let { 
                         String.format("%.1f", it) 
                     },
-                    unit = "hours",
-                    subtitle = "Today",
+                    unit = "horas",
+                    subtitle = "Hoy",
                     isLoading = uiState.isLoadingMetrics,
                     onClick = onNavigateToSleepHistory
                 )
@@ -172,12 +172,12 @@ fun HealthDashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Default.DirectionsWalk,
                 iconColor = Color(0xFF43A047),
-                title = "Today's Steps",
+                title = "Pasos de hoy",
                 value = uiState.todayMaxSteps?.let { 
                     String.format("%,d", it) 
                 },
-                unit = "steps",
-                subtitle = "Today's total steps",
+                unit = "pasos",
+                subtitle = "Total de pasos de hoy",
                 isLoading = uiState.isLoadingMetrics,
                 isLarge = true,
                 onClick = onNavigateToStepsHistory
@@ -187,7 +187,7 @@ fun HealthDashboardScreen(
 
             // Quick Actions
             Text(
-                text = "Quick Actions",
+                text = "Acciones rápidas",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -196,7 +196,7 @@ fun HealthDashboardScreen(
             )
 
             SandboxButton(
-                text = "Daily Training",
+                text = "Entrenamiento diario",
                 onClick = onNavigateToTraining,
                 icon = Icons.Default.PlayArrow,
                 fullWidth = true
@@ -205,7 +205,7 @@ fun HealthDashboardScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             SandboxButton(
-                text = "Habit Reminders",
+                text = "Recordatorios de hábitos",
                 onClick = onNavigateToHabits,
                 icon = Icons.Default.Notifications,
                 variant = ButtonVariant.Secondary,
@@ -218,7 +218,7 @@ fun HealthDashboardScreen(
             SandboxIconButton(
                 icon = Icons.Default.Settings,
                 onClick = onNavigateToSettings,
-                contentDescription = "Settings"
+                contentDescription = "Ajustes"
             )
         }
     }
@@ -227,8 +227,8 @@ fun HealthDashboardScreen(
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Log Out") },
-            text = { Text("Are you sure you want to log out?") },
+            title = { Text("Cerrar sesión") },
+            text = { Text("¿Seguro que quieres cerrar sesión?") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -236,12 +236,12 @@ fun HealthDashboardScreen(
                         profileViewModel.logout(context)
                     }
                 ) {
-                    Text("Log Out")
+                    Text("Cerrar sesión")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancelar")
                 }
             }
         )
@@ -310,13 +310,13 @@ private fun ConnectedDeviceCard(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "No watch connected",
+                    text = "Sin reloj conectado",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Tap here to connect your watch",
+                    text = "Toca aquí para conectar tu reloj",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
@@ -408,7 +408,7 @@ private fun ConnectedDeviceCard(
                 IconButton(onClick = onRefresh) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh"
+                        contentDescription = "Actualizar"
                     )
                 }
                 
@@ -417,7 +417,7 @@ private fun ConnectedDeviceCard(
                     IconButton(onClick = onSendTestMessage) {
                         Icon(
                             imageVector = Icons.Default.Send,
-                            contentDescription = "Test Connection"
+                            contentDescription = "Probar conexión"
                         )
                     }
                 }
@@ -491,7 +491,7 @@ private fun HealthMetricCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "No data",
+                    text = "Sin datos",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )

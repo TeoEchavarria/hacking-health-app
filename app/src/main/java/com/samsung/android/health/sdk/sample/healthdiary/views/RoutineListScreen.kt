@@ -115,7 +115,7 @@ fun RoutineListScreen(
                             onClick = { routineToDelete = routine },
                             modifier = Modifier.padding(end = 4.dp).padding(4.dp)
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete routine")
+                            Icon(Icons.Default.Delete, contentDescription = "Eliminar rutina")
                         }
                         Button(
                             onClick = { onNavigateToPlayer(routine.routineId) },
@@ -124,7 +124,7 @@ fun RoutineListScreen(
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Start")
+                            Text("Iniciar")
                         }
                     }
                 }
@@ -135,18 +135,18 @@ fun RoutineListScreen(
     routineToDelete?.let { routine ->
         AlertDialog(
             onDismissRequest = { routineToDelete = null },
-            title = { Text("Delete routine") },
-            text = { Text("Delete \"${routine.name}\"? This cannot be undone.") },
+            title = { Text("Eliminar rutina") },
+            text = { Text("¿Eliminar \"${routine.name}\"? Esta acción no se puede deshacer.") },
             confirmButton = {
                 TextButton(onClick = {
                     deleteRoutine(routine)
                 }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { routineToDelete = null }) {
-                    Text("Cancel")
+                    Text("Cancelar")
                 }
             }
         )

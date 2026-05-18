@@ -62,7 +62,7 @@ fun WorkoutPlayerScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Text("End Workout")
+                        Text("Finalizar entrenamiento")
                     }
                 }
             }

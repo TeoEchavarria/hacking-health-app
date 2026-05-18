@@ -35,9 +35,9 @@ enum class BottomNavTab(
     val iconFilled: ImageVector,
     val iconOutlined: ImageVector
 ) {
-    DASHBOARD("Dashboard", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
-    VITALS("Vitals", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart),
-    CALENDAR("Calendar", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth)
+    DASHBOARD("Inicio", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
+    VITALS("Vitales", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart),
+    CALENDAR("Calendario", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth)
 }
 
 /**

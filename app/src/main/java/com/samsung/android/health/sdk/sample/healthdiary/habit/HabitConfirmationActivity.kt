@@ -222,13 +222,13 @@ fun HabitConfirmationScreen(
             onClick = onPostpone,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Postpone 10 min")
+            Text("Posponer 10 min")
         }
         
         Spacer(modifier = Modifier.height(8.dp))
         
         TextButton(onClick = onCancel) {
-            Text("Cancel", color = MaterialTheme.colorScheme.error)
+            Text("Cancelar", color = MaterialTheme.colorScheme.error)
         }
     }
 }

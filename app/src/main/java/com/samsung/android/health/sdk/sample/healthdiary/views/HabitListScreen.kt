@@ -60,7 +60,7 @@ fun HabitListScreen(
             ExtendedFloatingActionButton(
                 onClick = { onNavigateToEditor(null) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add Habit") }
+                text = { Text("Añadir hábito") }
             )
         }
     ) { paddingValues ->
@@ -80,7 +80,7 @@ fun HabitListScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Text(
-                            text = "No habits yet.\nAdd a habit to get reminders on your watch.",
+                            text = "Aún no hay hábitos.\nAñade un hábito para recibir recordatorios en tu reloj.",
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.padding(24.dp)
                         )
@@ -101,16 +101,16 @@ fun HabitListScreen(
     habitToDelete?.let { habit ->
         AlertDialog(
             onDismissRequest = { habitToDelete = null },
-            title = { Text("Delete habit") },
-            text = { Text("Delete \"${habit.title}\"? You will no longer receive reminders.") },
+            title = { Text("Eliminar hábito") },
+            text = { Text("¿Eliminar \"${habit.title}\"? Ya no recibirás recordatorios.") },
             confirmButton = {
                 TextButton(onClick = { deleteHabit(habit) }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { habitToDelete = null }) {
-                    Text("Cancel")
+                    Text("Cancelar")
                 }
             }
         )

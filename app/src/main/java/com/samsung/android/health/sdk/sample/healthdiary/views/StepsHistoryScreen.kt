@@ -33,7 +33,7 @@ fun StepsHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Steps History") },
+                title = { Text("Historial de pasos") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, "Back")

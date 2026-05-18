@@ -121,10 +121,10 @@ fun RoutineEditorScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Routine name") },
+                label = { Text("Nombre de la rutina") },
                 modifier = Modifier.fillMaxWidth()
             )
-            Text("Exercises", style = MaterialTheme.typography.titleMedium)
+            Text("Ejercicios", style = MaterialTheme.typography.titleMedium)
             blocks.forEach { block ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -134,16 +134,16 @@ fun RoutineEditorScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(block.exerciseName, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "${block.sets} sets · ${block.targetWeight.toInt()} kg" +
+                            "${block.sets} series · ${block.targetWeight.toInt()} kg" +
                                 (block.targetReps?.let { " · $it reps" } ?: "") +
-                                " · ${block.restSec}s rest",
+                                " · ${block.restSec}s descanso",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     Row {
-                        TextButton(onClick = { editBlock(block) }) { Text("Edit") }
+                        TextButton(onClick = { editBlock(block) }) { Text("Editar") }
                         IconButton(onClick = { removeBlock(block) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove")
+                            Icon(Icons.Default.Delete, contentDescription = "Eliminar")
                         }
                     }
                 }
@@ -154,11 +154,11 @@ fun RoutineEditorScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Add exercise")
+                Text("Añadir ejercicio")
             }
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = { saveRoutine() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Save")
+                Text("Guardar")
             }
             if (!isNew) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -168,7 +168,7 @@ fun RoutineEditorScreen(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Delete routine", color = MaterialTheme.colorScheme.error)
+                    Text("Eliminar rutina", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -177,11 +177,11 @@ fun RoutineEditorScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete routine") },
-            text = { Text("Delete \"$name\"? All exercises will be removed. This cannot be undone.") },
+            title = { Text("Eliminar rutina") },
+            text = { Text("¿Eliminar \"$name\"? Se eliminarán todos los ejercicios. Esta acción no se puede deshacer.") },
             confirmButton = {
                 TextButton(onClick = { deleteRoutine() }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -219,37 +219,37 @@ private fun BlockEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Exercise") },
+        title = { Text("Ejercicio") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = exerciseName,
                     onValueChange = { exerciseName = it },
-                    label = { Text("Exercise name") },
+                    label = { Text("Nombre del ejercicio") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = sets,
                     onValueChange = { sets = it },
-                    label = { Text("Sets") },
+                    label = { Text("Series") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = targetWeight,
                     onValueChange = { targetWeight = it },
-                    label = { Text("Target weight (kg)") },
+                    label = { Text("Peso objetivo (kg)") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = targetReps,
                     onValueChange = { targetReps = it },
-                    label = { Text("Target reps (optional)") },
+                    label = { Text("Reps objetivo (opcional)") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = restSec,
                     onValueChange = { restSec = it },
-                    label = { Text("Rest (seconds)") },
+                    label = { Text("Descanso (segundos)") },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -263,10 +263,10 @@ private fun BlockEditDialog(
                     targetReps = targetReps.toIntOrNull(),
                     restSec = restSec.toIntOrNull() ?: 60
                 ))
-            }) { Text("Save") }
+            }) { Text("Guardar") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
 }

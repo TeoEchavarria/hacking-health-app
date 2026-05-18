@@ -412,7 +412,7 @@ private fun DailyChallengeCard(
                         color = Color.White
                     )
                     Text(
-                        text = "Ejercita tu mente con números, palabras y dibujos",
+                        text = "Ejercita tu mente",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.9f)
                     )

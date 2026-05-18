@@ -58,14 +58,14 @@ fun DeviceAliasDialog(
                 SandboxInput(
                     value = aliasText,
                     onValueChange = { aliasText = it },
-                    label = "Alias (optional)",
-                    placeholder = "e.g., Dad, Mom, Patient 1, John",
+                    label = "Alias (opcional)",
+                    placeholder = "Ej., Papá, Mamá, Paciente 1, Juan",
                     singleLine = true
                 )
 
                 // Examples hint
                 Text(
-                    text = "Examples: Dad, Mom, Patient 1, John",
+                    text = "Ejemplos: Papá, Mamá, Paciente 1, Juan",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -77,12 +77,12 @@ fun DeviceAliasDialog(
                     onSave(aliasText.trim())
                 }
             ) {
-                Text("Save")
+                Text("Guardar")
             }
         },
         dismissButton = {
             TextButton(onClick = onSkip) {
-                Text("Skip")
+                Text("Omitir")
             }
         }
     )

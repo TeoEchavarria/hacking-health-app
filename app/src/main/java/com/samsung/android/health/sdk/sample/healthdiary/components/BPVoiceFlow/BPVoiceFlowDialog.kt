@@ -454,16 +454,10 @@ private fun ConfirmReadingContent(
             }
         }
         
-        // Transcription preview
-        if (parseResult.transcription.isNotBlank()) {
-            Text(
-                text = "Escuchamos: \"${parseResult.transcription}\"",
-                style = MaterialTheme.typography.bodySmall,
-                color = SandboxOnSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-        
+        // Transcription preview removed to save vertical space in the
+        // confirmation dialog; the transcription is still shown on the
+        // low-confidence screen where it is actionable.
+
         Spacer(modifier = Modifier.height(8.dp))
         
         // Confirm button

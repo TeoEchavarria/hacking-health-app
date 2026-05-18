@@ -139,7 +139,7 @@ fun HabitEditorScreen(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Habit title") },
+                label = { Text("Título del hábito") },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -148,7 +148,7 @@ fun HabitEditorScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Active", style = MaterialTheme.typography.bodyLarge)
+                Text("Activo", style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = isEnabled, onCheckedChange = { isEnabled = it })
             }
 
@@ -157,12 +157,12 @@ fun HabitEditorScreen(
                 expanded = showRoutineDropdown,
                 onExpandedChange = { showRoutineDropdown = !showRoutineDropdown }
             ) {
-                val selectedRoutineName = routines.find { it.routine_id == selectedRoutineId }?.name ?: "No linked routine"
+                val selectedRoutineName = routines.find { it.routine_id == selectedRoutineId }?.name ?: "Sin rutina vinculada"
                 OutlinedTextField(
                     value = selectedRoutineName,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Linked Routine") },
+                    label = { Text("Rutina vinculada") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showRoutineDropdown) },
                     colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().menuAnchor()
@@ -172,7 +172,7 @@ fun HabitEditorScreen(
                     onDismissRequest = { showRoutineDropdown = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("No linked routine") },
+                        text = { Text("Sin rutina vinculada") },
                         onClick = {
                             selectedRoutineId = null
                             showRoutineDropdown = false
@@ -190,20 +190,20 @@ fun HabitEditorScreen(
                 }
             }
 
-            Text("Reminder times", style = MaterialTheme.typography.titleMedium)
+            Text("Horarios de recordatorio", style = MaterialTheme.typography.titleMedium)
             reminderTimes.sortedBy { it.triggerTime }.forEach { reminder ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val dayLabel = reminder.dayOfWeek?.replaceFirstChar { it.uppercase() } ?: "Daily"
+                    val dayLabel = reminder.dayOfWeek?.replaceFirstChar { it.uppercase() } ?: "Diario"
                     AssistChip(
                         onClick = { },
                         label = { Text("${reminder.triggerTime} ($dayLabel)") }
                     )
                     IconButton(onClick = { removeReminderTime(reminder) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Remove time")
+                        Icon(Icons.Default.Delete, contentDescription = "Eliminar horario")
                     }
                 }
             }
@@ -213,12 +213,12 @@ fun HabitEditorScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Add time")
+                Text("Añadir horario")
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = { saveHabit() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Save")
+                Text("Guardar")
             }
             if (!isNew) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -228,7 +228,7 @@ fun HabitEditorScreen(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Delete habit", color = MaterialTheme.colorScheme.error)
+                    Text("Eliminar hábito", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -250,16 +250,16 @@ fun HabitEditorScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete habit") },
-            text = { Text("Delete \"$title\"? You will no longer receive reminders.") },
+            title = { Text("Eliminar hábito") },
+            text = { Text("¿Eliminar \"$title\"? Ya no recibirás recordatorios.") },
             confirmButton = {
                 TextButton(onClick = { deleteHabit() }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text("Cancelar")
                 }
             }
         )
@@ -290,12 +290,12 @@ private fun HabitClockTimePickerDialog(
             TextButton(onClick = {
                 onConfirm(timePickerState.hour, timePickerState.minute, selectedDays)
             }) {
-                Text("OK")
+                Text("Aceptar")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancelar")
             }
         },
         text = {

@@ -33,7 +33,7 @@ fun SleepHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Sleep History") },
+                title = { Text("Historial de sueño") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, "Back")

@@ -75,7 +75,7 @@ fun AiInteractionButton(
             )
             
             Text(
-                text = "Pulsa el botón para hablar conmigo. Estoy aquí para escucharte.",
+                text = "Pulsa el botón para hablar conmigo",
                 style = MaterialTheme.typography.bodyMedium,
                 color = SandboxOnSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -148,7 +148,7 @@ fun AiInteractionButton(
                 
                 // Label
                 Text(
-                    text = "Escuchar AI",
+                    text = "Escuchar",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = SandboxPrimary,

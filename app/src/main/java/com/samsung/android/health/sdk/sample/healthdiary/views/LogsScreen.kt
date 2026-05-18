@@ -162,7 +162,7 @@ fun SensorDataTab(uiState: LogsUiState) {
                             fontWeight = FontWeight.Bold,
                             color = if (uiState.pendingSensorCount > 0) Color(0xFFFF5722) else Color(0xFF4CAF50)
                         )
-                        Text("Pending", style = MaterialTheme.typography.bodySmall)
+                        Text("Pendientes", style = MaterialTheme.typography.bodySmall)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
@@ -179,7 +179,7 @@ fun SensorDataTab(uiState: LogsUiState) {
         // Watch logs header
         item {
             Text(
-                text = "Watch → Phone Events",
+                text = "Eventos Reloj → Teléfono",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp)
@@ -190,7 +190,7 @@ fun SensorDataTab(uiState: LogsUiState) {
         if (uiState.watchLogs.isEmpty()) {
             item {
                 SandboxEmptyState(
-                    title = "No sensor data received from watch yet",
+                    title = "Aún no se han recibido datos del reloj",
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -215,7 +215,7 @@ fun SensorDataTab(uiState: LogsUiState) {
 @Composable
 fun UploadLogsTab(apiLogs: List<LogEntry>) {
     if (apiLogs.isEmpty()) {
-        EmptyTabContent("No upload logs yet", "API upload attempts will appear here")
+        EmptyTabContent("Aún no hay registros de carga", "Aquí aparecerán los intentos de carga al servidor")
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
@@ -272,7 +272,7 @@ fun EmptyTabContent(title: String, subtitle: String) {
 @Composable
 fun DocumentList(documents: List<MedicalDocumentEntity>) {
     if (documents.isEmpty()) {
-        EmptyTabContent("No documents yet", "Medical documents will appear here")
+        EmptyTabContent("Aún no hay documentos", "Los documentos médicos aparecerán aquí")
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
@@ -282,13 +282,13 @@ fun DocumentList(documents: List<MedicalDocumentEntity>) {
                 ListItem(
                     headlineContent = { Text(doc.filename) },
                     supportingContent = { 
-                        Text("Size: ${doc.fileSize / 1024} KB | Uploaded: ${formatTime(doc.uploadTimestamp)}") 
+                        Text("Tamaño: ${doc.fileSize / 1024} KB | Subido: ${formatTime(doc.uploadTimestamp)}") 
                     },
                     trailingContent = {
                         if (doc.processed) {
-                            Text("Processed", color = Color.Green)
+                            Text("Procesado", color = Color.Green)
                         } else {
-                            Text("Unprocessed", color = Color.Gray)
+                            Text("Sin procesar", color = Color.Gray)
                         }
                     }
                 )

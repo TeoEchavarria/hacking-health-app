@@ -71,14 +71,14 @@ fun UpdateDialog(
                     viewModel.dismissError()
                     onDismiss()
                 },
-                title = { Text("Update Error") },
+                title = { Text("Error de actualización") },
                 text = { Text(state.message) },
                 confirmButton = {
                     TextButton(onClick = {
                         viewModel.dismissError()
                         onDismiss()
                     }) {
-                        Text("OK")
+                        Text("Aceptar")
                     }
                 }
             )
@@ -89,14 +89,14 @@ fun UpdateDialog(
                     viewModel.dismissError()
                     onDismiss()
                 },
-                title = { Text("Update Sent") },
-                text = { Text("The update has been sent to your watch. Please check your watch to confirm installation.") },
+                title = { Text("Actualización enviada") },
+                text = { Text("La actualización se envió a tu reloj. Verifica en el reloj la instalación.") },
                 confirmButton = {
                     TextButton(onClick = {
                         viewModel.dismissError()
                         onDismiss()
                     }) {
-                        Text("OK")
+                        Text("Aceptar")
                     }
                 }
             )
@@ -113,25 +113,25 @@ fun UpdateAvailableDialog(
 ) {
     AlertDialog(
         onDismissRequest = { onDismiss?.invoke() },
-        title = { Text("Update Available") },
+        title = { Text("Actualización disponible") },
         text = {
             Column {
-                Text("A new version ${versionInfo.version} is available for ${if (isMobile) "Mobile" else "Watch"}.")
+                Text("Hay una nueva versión ${versionInfo.version} disponible para ${if (isMobile) "el móvil" else "el reloj"}.")
                 if (versionInfo.force) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("This update is required.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text("Esta actualización es obligatoria.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
             Button(onClick = onUpdate) {
-                Text("Update Now")
+                Text("Actualizar ahora")
             }
         },
         dismissButton = {
             if (onDismiss != null) {
                 TextButton(onClick = onDismiss) {
-                    Text("Later")
+                    Text("Más tarde")
                 }
             }
         },
@@ -150,7 +150,7 @@ fun DownloadingDialog(progress: Int) {
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Downloading Update...", style = MaterialTheme.typography.titleMedium)
+                Text("Descargando actualización…", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(progress = progress / 100f, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
@@ -167,16 +167,16 @@ fun ReadyToInstallDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Download Complete") },
-        text = { Text("The update is ready to be installed.") },
+        title = { Text("Descarga completa") },
+        text = { Text("La actualización está lista para instalarse.") },
         confirmButton = {
             Button(onClick = onInstall) {
-                Text("Install")
+                Text("Instalar")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancelar")
             }
         }
     )

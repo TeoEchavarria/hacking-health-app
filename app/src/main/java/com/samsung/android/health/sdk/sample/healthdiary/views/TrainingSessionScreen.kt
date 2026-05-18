@@ -365,7 +365,7 @@ fun TrainingSessionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Stop Active Workout")
+                    Text("Detener entrenamiento activo")
                 }
             }
             
@@ -600,19 +600,19 @@ fun BlockACard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Block A - Cardio Base (15 min)",
+                    text = "Bloque A - Cardio base (15 min)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 if (isActive) {
-                    Text("ACTIVE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    Text("ACTIVO", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 } else if (!blockA.isCompleted) {
                     Button(
                         onClick = onStart,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
-                        Text("Start Block")
+                        Text("Iniciar bloque")
                     }
                 } else {
                     Checkbox(
@@ -623,7 +623,7 @@ fun BlockACard(
             }
             
             // Mode selector
-            Text("Select Cardio Mode:", style = MaterialTheme.typography.labelMedium)
+            Text("Selecciona el modo de cardio:", style = MaterialTheme.typography.labelMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -631,17 +631,17 @@ fun BlockACard(
                 FilterChip(
                     selected = blockA.selectedMode == CardioMode.CYCLING,
                     onClick = { onModeChange(CardioMode.CYCLING) },
-                    label = { Text("Cycling") }
+                    label = { Text("Ciclismo") }
                 )
                 FilterChip(
                     selected = blockA.selectedMode == CardioMode.RUNNING,
                     onClick = { onModeChange(CardioMode.RUNNING) },
-                    label = { Text("Running") }
+                    label = { Text("Correr") }
                 )
                 FilterChip(
                     selected = blockA.selectedMode == CardioMode.SWIMMING,
                     onClick = { onModeChange(CardioMode.SWIMMING) },
-                    label = { Text("Swimming") }
+                    label = { Text("Natación") }
                 )
             }
             
@@ -715,19 +715,19 @@ fun BlockBCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Block B - Lower Body + Core (15 min)",
+                    text = "Bloque B - Tren inferior + Core (15 min)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 if (isActive) {
-                    Text("ACTIVE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    Text("ACTIVO", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 } else if (!blockB.isCompleted) {
                     Button(
                         onClick = onStart,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
-                        Text("Start Block")
+                        Text("Iniciar bloque")
                     }
                 } else {
                     Checkbox(
@@ -738,7 +738,7 @@ fun BlockBCard(
             }
             
             Text(
-                text = "Round ${blockB.completedRounds + 1} of ${BlockB.TOTAL_ROUNDS}",
+                text = "Ronda ${blockB.completedRounds + 1} de ${BlockB.TOTAL_ROUNDS}",
                 style = MaterialTheme.typography.labelLarge
             )
             
@@ -748,7 +748,7 @@ fun BlockBCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Rest between rounds:", style = MaterialTheme.typography.bodyMedium)
+                Text("Descanso entre rondas:", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { onRestDurationChange(30) },
@@ -811,19 +811,19 @@ fun BlockCCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Block C - Calisthenics (15 min)",
+                    text = "Bloque C - Calistenia (15 min)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 if (isActive) {
-                    Text("ACTIVE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    Text("ACTIVO", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 } else if (!blockC.isCompleted) {
                     Button(
                         onClick = onStart,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
-                        Text("Start Block")
+                        Text("Iniciar bloque")
                     }
                 } else {
                     Checkbox(
@@ -834,7 +834,7 @@ fun BlockCCard(
             }
             
             Text(
-                text = "Round ${blockC.completedRounds + 1} of ${BlockC.TOTAL_ROUNDS}",
+                text = "Ronda ${blockC.completedRounds + 1} de ${BlockC.TOTAL_ROUNDS}",
                 style = MaterialTheme.typography.labelLarge
             )
             
@@ -882,19 +882,19 @@ fun BlockDCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Block D - Mobility + Recovery (15 min)",
+                    text = "Bloque D - Movilidad + Recuperación (15 min)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 if (isActive) {
-                    Text("ACTIVE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    Text("ACTIVO", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 } else if (!blockD.isCompleted) {
                     Button(
                         onClick = onStart,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
-                        Text("Start Block")
+                        Text("Iniciar bloque")
                     }
                 } else {
                     Checkbox(
@@ -904,7 +904,7 @@ fun BlockDCard(
                 }
             }
             
-            Text("Mobility:", style = MaterialTheme.typography.labelLarge)
+            Text("Movilidad:", style = MaterialTheme.typography.labelLarge)
             BlockD.MOBILITY_EXERCISES.forEach { exercise ->
                 ExerciseRow(
                     exercise = exercise,
@@ -918,7 +918,7 @@ fun BlockDCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Wrist Rehabilitation (if medically approved):", style = MaterialTheme.typography.labelMedium)
+                Text("Rehabilitación de muñeca (si está médicamente aprobada):", style = MaterialTheme.typography.labelMedium)
                 Switch(
                     checked = blockD.wristRehabEnabled,
                     onCheckedChange = onWristRehabToggle
@@ -1001,7 +1001,7 @@ fun ExerciseTimerButton(durationSeconds: Int) {
         if (isRunning) {
             Text(formatTime(timeRemaining))
         } else {
-            Text("Start ${formatTime(durationSeconds)}")
+            Text("Iniciar ${formatTime(durationSeconds)}")
         }
     }
 }
@@ -1023,15 +1023,15 @@ fun ReminderSettingsDialog(
     
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reminder Times") },
+        title = { Text("Horarios de recordatorio") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BlockType.values().forEach { blockType ->
                     val blockName = when (blockType) {
-                        BlockType.A -> "Block A"
-                        BlockType.B -> "Block B"
-                        BlockType.C -> "Block C"
-                        BlockType.D -> "Block D"
+                        BlockType.A -> "Bloque A"
+                        BlockType.B -> "Bloque B"
+                        BlockType.C -> "Bloque C"
+                        BlockType.D -> "Bloque D"
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1051,12 +1051,12 @@ fun ReminderSettingsDialog(
         },
         confirmButton = {
             Button(onClick = { onSave(times) }) {
-                Text("Save")
+                Text("Guardar")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancelar")
             }
         }
     )
@@ -1080,7 +1080,7 @@ fun TimePickerField(time: String, onTimeChange: (String) -> Unit) {
         
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("Set Time") },
+            title = { Text("Ajustar hora") },
             text = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1094,7 +1094,7 @@ fun TimePickerField(time: String, onTimeChange: (String) -> Unit) {
                                 hourText = it
                             }
                         },
-                        label = { Text("Hour") },
+                        label = { Text("Hora") },
                         modifier = Modifier.width(80.dp)
                     )
                     Text(":")
@@ -1106,7 +1106,7 @@ fun TimePickerField(time: String, onTimeChange: (String) -> Unit) {
                                 minuteText = String.format("%02d", m)
                             }
                         },
-                        label = { Text("Minute") },
+                        label = { Text("Minuto") },
                         modifier = Modifier.width(80.dp)
                     )
                 }
@@ -1118,12 +1118,12 @@ fun TimePickerField(time: String, onTimeChange: (String) -> Unit) {
                     onTimeChange(String.format("%02d:%02d", h, m))
                     showDialog = false
                 }) {
-                    Text("OK")
+                    Text("Aceptar")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancelar")
                 }
             }
         )
