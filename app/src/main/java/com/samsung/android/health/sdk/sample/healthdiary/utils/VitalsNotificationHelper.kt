@@ -46,12 +46,6 @@ object VitalsNotificationHelper {
         systolic: Int,
         diastolic: Int
     ) {
-        // Only notify for elevated or higher readings
-        if (classification.stage == "normal") {
-            Log.d(TAG, "Normal BP reading, skipping notification")
-            return
-        }
-        
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         
         // Determine notification priority based on severity
@@ -59,7 +53,7 @@ object VitalsNotificationHelper {
             "urgent" -> NotificationCompat.PRIORITY_MAX
             "high" -> NotificationCompat.PRIORITY_HIGH
             "moderate" -> NotificationCompat.PRIORITY_DEFAULT
-            else -> NotificationCompat.PRIORITY_LOW
+            else -> NotificationCompat.PRIORITY_DEFAULT
         }
         
         // Build title and content based on classification
@@ -72,18 +66,24 @@ object VitalsNotificationHelper {
                 "Tu lectura de $systolic/$diastolic mmHg está elevada."
             "elevated" -> "Presión Arterial Elevada" to 
                 "Tu lectura de $systolic/$diastolic mmHg está ligeramente elevada."
+            "normal" -> "Nueva Medición Registrada" to
+                "Presión arterial: $systolic/$diastolic mmHg (normal). Toca para ver el histórico."
             else -> "Lectura de Presión Arterial" to 
                 "Tu lectura es $systolic/$diastolic mmHg."
         }
         
-        // Create intent to open app
+        // Unique notification ID per timestamp so each measurement shows
+        val notificationId = (NOTIFICATION_ID_BP + (System.currentTimeMillis() % 100000).toInt())
+        
+        // Create intent to open BP history screen
         val intent = Intent(context, HealthMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("open_vitals", true)
+            putExtra("open_bp_history", true)
+            putExtra("highlight_latest", true)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
-            NOTIFICATION_ID_BP,
+            notificationId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -96,10 +96,11 @@ object VitalsNotificationHelper {
             .setPriority(priority)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .build()
         
-        notificationManager.notify(NOTIFICATION_ID_BP, notification)
+        notificationManager.notify(notificationId, notification)
         Log.i(TAG, "Showed BP notification: $title (stage=${classification.stage})")
     }
     
@@ -140,10 +141,11 @@ object VitalsNotificationHelper {
             }
         }
         
-        // Create intent to open app
+        // Create intent to open BP history screen on crisis
         val intent = Intent(context, HealthMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("open_vitals", true)
+            putExtra("open_bp_history", true)
+            putExtra("highlight_latest", true)
             putExtra("crisis_detected", true)
         }
         val pendingIntent = PendingIntent.getActivity(
@@ -199,10 +201,23 @@ object VitalsNotificationHelper {
         // Use a unique ID based on timestamp to allow multiple notifications
         val notificationId = System.currentTimeMillis().toInt()
         
-        // Create intent to open app
+        // Determine if this is a blood-pressure related alert (deep-link target)
+        val isBpAlert = alertType?.let {
+            it.contains("hypertens", ignoreCase = true) ||
+                it.contains("blood_pressure", ignoreCase = true) ||
+                it.contains("bp", ignoreCase = true) ||
+                it == "new_measurement"
+        } ?: false
+
+        // Create intent to open app — deep link to BP history for BP alerts
         val intent = Intent(context, HealthMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("open_vitals", true)
+            if (isBpAlert) {
+                putExtra("open_bp_history", true)
+                putExtra("highlight_latest", true)
+            } else {
+                putExtra("open_vitals", true)
+            }
             data?.get("patient_id")?.let { putExtra("patient_id", it) }
         }
         val pendingIntent = PendingIntent.getActivity(
@@ -220,6 +235,7 @@ object VitalsNotificationHelper {
             .setPriority(priority)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .build()
         

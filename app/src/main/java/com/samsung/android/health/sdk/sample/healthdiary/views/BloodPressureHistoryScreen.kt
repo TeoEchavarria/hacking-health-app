@@ -130,6 +130,13 @@ fun BloodPressureHistoryScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Latest reading hero card (most recent measurement displayed large)
+                    uiState.readings.firstOrNull()?.let { latest ->
+                        item {
+                            LatestReadingHeroCard(reading = latest)
+                        }
+                    }
+
                     // Trend Summary Card
                     uiState.trendData?.let { trend ->
                         item {
@@ -347,6 +354,101 @@ private fun TrendSummaryCard(trend: BPTrendData) {
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Hero card highlighting the most recent BP measurement at the top of the
+ * history screen. Used when the user opens the screen from a notification
+ * for a brand-new measurement.
+ */
+@Composable
+private fun LatestReadingHeroCard(reading: BPHistoryReading) {
+    val severityColor = when (reading.severity) {
+        "urgent" -> SandboxError
+        "high" -> Color(0xFFE65100)
+        "moderate" -> Color(0xFFF9A825)
+        else -> SandboxSuccess
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "ÚLTIMA MEDICIÓN",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = SandboxSecondary,
+                letterSpacing = 1.5.sp
+            )
+
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "${reading.systolic}",
+                    fontSize = 72.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = severityColor
+                )
+                Text(
+                    text = "/",
+                    fontSize = 56.sp,
+                    color = SandboxSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Text(
+                    text = "${reading.diastolic}",
+                    fontSize = 72.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = severityColor
+                )
+            }
+
+            Text(
+                text = "mmHg",
+                style = MaterialTheme.typography.titleMedium,
+                color = SandboxSecondary
+            )
+
+            reading.pulse?.let { pulse ->
+                Text(
+                    text = "❤️ $pulse BPM",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SandboxOnSurface
+                )
+            }
+
+            Surface(
+                color = severityColor.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = reading.classificationLabel,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = severityColor
+                )
+            }
+
+            Text(
+                text = "${reading.formattedDate} · ${reading.formattedTime}",
+                style = MaterialTheme.typography.bodySmall,
+                color = SandboxSecondary
+            )
         }
     }
 }

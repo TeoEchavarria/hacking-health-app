@@ -168,6 +168,8 @@ private fun getEventIcon(type: BiometricEventType, severity: EventSeverity): Ima
         BiometricEventType.SLEEP_SUMMARY -> Icons.Default.Bedtime
         BiometricEventType.WATCH_MEASUREMENT -> Icons.Default.Watch
         BiometricEventType.MANUAL_ALERT -> Icons.Default.NotificationsActive
+        BiometricEventType.MEDICATION_TAKEN -> Icons.Default.CheckCircle
+        BiometricEventType.MEDICATION_MISSED -> Icons.Default.Medication
     }
 }
 

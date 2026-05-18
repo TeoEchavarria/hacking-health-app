@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,11 +43,13 @@ import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.AddMedication
 fun AddMedicationScreen(
     onNavigateBack: () -> Unit,
     patientId: String? = null,
+    medicationId: String? = null,
     viewModel: AddMedicationViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-    
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
     // Time picker state
     var showTimePicker by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState(
@@ -54,16 +57,36 @@ fun AddMedicationScreen(
         initialMinute = uiState.time.split(":").getOrNull(1)?.toIntOrNull() ?: 0,
         is24Hour = true
     )
-    
+
     // Set patient ID if provided (caregiver mode)
     LaunchedEffect(patientId) {
         viewModel.setPatientId(patientId)
     }
-    
-    // Handle success
+
+    // Enter edit mode and prefill data
+    LaunchedEffect(medicationId) {
+        if (!medicationId.isNullOrBlank()) {
+            viewModel.loadMedicationForEdit(medicationId)
+        }
+    }
+
+    // Handle success (create or update)
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
-            Toast.makeText(context, "Medicamento creado exitosamente", Toast.LENGTH_SHORT).show()
+            val msg = if (uiState.isEditMode) {
+                "Medicamento actualizado"
+            } else {
+                "Medicamento creado exitosamente"
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            onNavigateBack()
+        }
+    }
+
+    // Handle delete success
+    LaunchedEffect(uiState.isDeleted) {
+        if (uiState.isDeleted) {
+            Toast.makeText(context, "Medicamento eliminado", Toast.LENGTH_SHORT).show()
             onNavigateBack()
         }
     }
@@ -81,7 +104,7 @@ fun AddMedicationScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Añadir Medicamento",
+                        text = if (uiState.isEditMode) "Editar Medicamento" else "Añadir Medicamento",
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -91,6 +114,20 @@ fun AddMedicationScreen(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = "Volver"
                         )
+                    }
+                },
+                actions = {
+                    if (uiState.isEditMode) {
+                        IconButton(
+                            onClick = { showDeleteConfirm = true },
+                            enabled = !uiState.isDeleting && !uiState.isLoading
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Eliminar medicamento",
+                                tint = SandboxError
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -281,7 +318,11 @@ fun AddMedicationScreen(
             
             // Save button
             SandboxButton(
-                text = if (uiState.isLoading) "Guardando..." else "Guardar Medicamento",
+                text = when {
+                    uiState.isLoading -> "Guardando..."
+                    uiState.isEditMode -> "Guardar Cambios"
+                    else -> "Guardar Medicamento"
+                },
                 onClick = { viewModel.createMedication() },
                 enabled = !uiState.isLoading,
                 variant = ButtonVariant.Primary,
@@ -289,6 +330,30 @@ fun AddMedicationScreen(
                 icon = Icons.Default.Check
             )
         }
+    }
+
+    // Delete confirmation dialog
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Eliminar medicamento", fontWeight = FontWeight.Bold) },
+            text = { Text("¿Seguro que deseas eliminar este recordatorio? Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        viewModel.deleteMedication()
+                    }
+                ) {
+                    Text("Eliminar", color = SandboxError, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
     
     // Time Picker Dialog

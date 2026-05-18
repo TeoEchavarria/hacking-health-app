@@ -291,7 +291,7 @@ class BloodPressureVoiceViewModel(application: Application) : AndroidViewModel(a
             Log.w(TAG, "⚠️ Could not extract BP values")
             _uiState.update {
                 it.copy(
-                    validationError = "No se detectaron valores de presión arterial. Escuchamos: \"${parseResult.transcription}\"",
+                    validationError = "No se detectaron valores de presión arterial. Por favor intenta de nuevo.",
                     showLowConfidenceDialog = true
                 )
             }

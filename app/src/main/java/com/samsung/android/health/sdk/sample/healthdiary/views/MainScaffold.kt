@@ -136,7 +136,8 @@ fun MainScaffold(
                     }
                     BottomNavTab.VITALS -> {
                         VitalsScreen(
-                            onNavigateToTracking = onNavigateToSharedMap
+                            onNavigateToTracking = onNavigateToSharedMap,
+                            onNavigateToBPHistory = onNavigateToBPHistory
                         )
                     }
                     BottomNavTab.CALENDAR -> {

@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricEventType
 import com.samsung.android.health.sdk.sample.healthdiary.components.*
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.LinkedPatient
@@ -42,6 +43,7 @@ import java.util.Locale
 fun VitalsScreen(
     onNavigateToTracking: () -> Unit = {},
     onNavigateToBiometrics: () -> Unit = {},
+    onNavigateToBPHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -187,11 +189,17 @@ fun VitalsScreen(
                             event = event,
                             isCaregiverMode = uiState.isCaregiverMode,
                             onClick = {
-                                Toast.makeText(
-                                    context,
-                                    "Ver detalles: ${event.message}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                // Voice/watch measurements -> open BP history with latest reading.
+                                // Other event types fall back to a quick toast for now.
+                                when (event.type) {
+                                    BiometricEventType.VOICE_MEASUREMENT,
+                                    BiometricEventType.WATCH_MEASUREMENT -> onNavigateToBPHistory()
+                                    else -> Toast.makeText(
+                                        context,
+                                        event.message,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         )
                     }

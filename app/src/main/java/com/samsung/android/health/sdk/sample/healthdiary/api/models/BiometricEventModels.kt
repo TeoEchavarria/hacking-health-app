@@ -22,7 +22,13 @@ enum class BiometricEventType {
     WATCH_MEASUREMENT,
     
     @SerializedName("manual_alert")
-    MANUAL_ALERT
+    MANUAL_ALERT,
+
+    @SerializedName("medication_taken")
+    MEDICATION_TAKEN,
+
+    @SerializedName("medication_missed")
+    MEDICATION_MISSED
 }
 
 /**

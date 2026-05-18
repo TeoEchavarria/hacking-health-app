@@ -154,6 +154,12 @@ class HealthMainActivity : AppCompatActivity() {
         
         // Schedule proactive token refresh worker (keeps session alive for 30+ days)
         TokenRefreshWorker.schedule(applicationContext)
+
+        // Ensure the current FCM token is registered with the backend.
+        // `onNewToken` only fires on rotation/first install, so we proactively
+        // sync the token here so caregivers reliably receive push notifications.
+        com.samsung.android.health.sdk.sample.healthdiary.service.HealthMessagingService
+            .registerCurrentTokenWithBackend(applicationContext)
         
         // Load caregiver-patient relationships (non-blocking)
         // This ensures the relationship persists and is restored on login

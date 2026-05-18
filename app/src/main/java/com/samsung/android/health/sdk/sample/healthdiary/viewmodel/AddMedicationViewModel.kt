@@ -23,7 +23,11 @@ data class AddMedicationUiState(
     val error: String? = null,
     val isSuccess: Boolean = false,
     val nameError: String? = null,
-    val timeError: String? = null
+    val timeError: String? = null,
+    val isEditMode: Boolean = false,
+    val medicationId: String? = null,
+    val isDeleting: Boolean = false,
+    val isDeleted: Boolean = false
 )
 
 /**
@@ -52,6 +56,44 @@ class AddMedicationViewModel(
      */
     fun setPatientId(patientId: String?) {
         targetPatientId = patientId
+    }
+
+    /**
+     * Load an existing medication for editing.
+     * Idempotent — guarded so it doesn't reload on every recomposition.
+     */
+    fun loadMedicationForEdit(medicationId: String) {
+        val current = _uiState.value
+        if (current.medicationId == medicationId && current.isEditMode) return
+
+        _uiState.value = current.copy(
+            isLoading = true,
+            isEditMode = true,
+            medicationId = medicationId,
+            error = null
+        )
+        viewModelScope.launch {
+            val result = medicationRepository.getMedicationById(medicationId)
+            result.fold(
+                onSuccess = { med ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        name = med.name,
+                        dosage = med.dosage,
+                        time = med.time,
+                        instructions = med.instructions,
+                        medicationType = med.medicationType.lowercase()
+                    )
+                },
+                onFailure = { e ->
+                    Log.e(TAG, "Error loading medication for edit", e)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        error = e.message ?: "Error al cargar el medicamento"
+                    )
+                }
+            )
+        }
     }
 
     // Form field updates
@@ -106,7 +148,8 @@ class AddMedicationViewModel(
     }
 
     /**
-     * Submit the form to create a new medication.
+     * Submit the form. Creates a new medication, or updates an existing one
+     * when the view-model is in edit mode.
      */
     fun createMedication() {
         if (!validateForm()) {
@@ -120,29 +163,67 @@ class AddMedicationViewModel(
             )
 
             val current = _uiState.value
-            
-            val result = medicationRepository.createMedication(
-                name = current.name.trim(),
-                dosage = current.dosage.trim(),
-                time = current.time,
-                instructions = current.instructions.trim(),
-                medicationType = current.medicationType,
-                patientId = targetPatientId
-            )
+
+            val result = if (current.isEditMode && current.medicationId != null) {
+                medicationRepository.updateMedication(
+                    medicationId = current.medicationId,
+                    name = current.name.trim(),
+                    dosage = current.dosage.trim(),
+                    time = current.time,
+                    instructions = current.instructions.trim(),
+                    medicationType = current.medicationType
+                )
+            } else {
+                medicationRepository.createMedication(
+                    name = current.name.trim(),
+                    dosage = current.dosage.trim(),
+                    time = current.time,
+                    instructions = current.instructions.trim(),
+                    medicationType = current.medicationType,
+                    patientId = targetPatientId
+                )
+            }
 
             result.fold(
                 onSuccess = { medication ->
-                    Log.i(TAG, "Medication created: ${medication.name}")
+                    Log.i(TAG, "Medication saved: ${medication.name}")
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         isSuccess = true
                     )
                 },
                 onFailure = { error ->
-                    Log.e(TAG, "Error creating medication: ${error.message}")
+                    Log.e(TAG, "Error saving medication: ${error.message}")
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = error.message ?: "Error al crear el medicamento"
+                        error = error.message ?: "Error al guardar el medicamento"
+                    )
+                }
+            )
+        }
+    }
+
+    /**
+     * Delete the medication currently being edited.
+     */
+    fun deleteMedication() {
+        val current = _uiState.value
+        val id = current.medicationId ?: return
+        viewModelScope.launch {
+            _uiState.value = current.copy(isDeleting = true, error = null)
+            val result = medicationRepository.deleteMedication(id)
+            result.fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        isDeleting = false,
+                        isDeleted = true
+                    )
+                },
+                onFailure = { e ->
+                    Log.e(TAG, "Error deleting medication", e)
+                    _uiState.value = _uiState.value.copy(
+                        isDeleting = false,
+                        error = e.message ?: "Error al eliminar el medicamento"
                     )
                 }
             )

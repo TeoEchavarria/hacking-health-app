@@ -34,6 +34,9 @@ sealed class Screen(val route: String) {
     object OpenWearables : Screen("open_wearables")
     object AddMedication : Screen("add_medication")
     data class AddMedicationForPatient(val patientId: String) : Screen("add_medication/$patientId")
+    data class EditMedication(val medicationId: String) : Screen("edit_medication/$medicationId") {
+        companion object { const val ROUTE = "edit_medication/{medicationId}" }
+    }
     data class WorkoutPlayer(val routineId: String? = null, val sessionId: String? = null) : Screen("workout_player?routineId=$routineId&sessionId=$sessionId")
     data class RoutineEditor(val routineId: String? = null) : Screen("routine_editor/${routineId ?: "new"}")
     data class HabitEditor(val habitId: String? = null) : Screen("habit_editor/${habitId ?: "new"}")
@@ -66,6 +69,11 @@ fun NavGraph() {
                 } else {
                     navController.navigate(Screen.Training.route)
                 }
+            }
+            if (intent.getBooleanExtra("open_bp_history", false)) {
+                navController.navigate(Screen.BPHistory.route)
+                // Consume the extra so it doesn't re-trigger on recomposition
+                intent.removeExtra("open_bp_history")
             }
         }
     }

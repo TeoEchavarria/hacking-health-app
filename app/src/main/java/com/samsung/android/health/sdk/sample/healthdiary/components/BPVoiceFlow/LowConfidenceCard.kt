@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,31 +69,6 @@ fun LowConfidenceCard(
             color = SandboxOnSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        
-        // Show transcription if available
-        if (parseResult?.transcription?.isNotEmpty() == true) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = SandboxSurfaceContainerLow.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp)
-                ) {
-                    Text(
-                        text = "Lo que escuchamos:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SandboxOnSurfaceVariant
-                    )
-                    Text(
-                        text = "\"${parseResult.transcription}\"",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SandboxOnSurface,
-                        fontStyle = FontStyle.Italic
-                    )
-                }
-            }
-        }
         
         // Detected values or edit form
         if (isEditing || parseResult?.systolic == null) {

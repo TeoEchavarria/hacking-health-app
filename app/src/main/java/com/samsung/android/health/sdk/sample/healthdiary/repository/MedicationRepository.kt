@@ -60,6 +60,32 @@ class MedicationRepository(private val context: Context) {
     }
     
     /**
+     * Get a single medication by id.
+     */
+    suspend fun getMedicationById(
+        medicationId: String
+    ): Result<Medication> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+            val response = apiService.getMedication(
+                authorization = "Bearer $token",
+                medicationId = medicationId
+            )
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                handleError(response.code(), response.errorBody()?.string())
+            }
+        } catch (e: Exception) {
+            handleException(e, "obtener medicamento")
+        }
+    }
+
+    /**
      * Create a new medication reminder.
      * 
      * @param name Name of the medication
