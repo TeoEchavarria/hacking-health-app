@@ -48,7 +48,7 @@ fun NumbersChallengeScreen(
     // State
     var currentNumber by remember { mutableStateOf(generateRandomNumber()) }
     var isReverse by remember { mutableStateOf(Random.nextBoolean()) }
-    var isHidden by remember { mutableStateOf(false) }
+    var isHidden by remember { mutableStateOf(true) }
     var isSpeaking by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
     
@@ -74,7 +74,7 @@ fun NumbersChallengeScreen(
         isSpeaking = false
         currentNumber = generateRandomNumber()
         isReverse = Random.nextBoolean()
-        isHidden = false
+        isHidden = true
     }
     
     // Speak the number

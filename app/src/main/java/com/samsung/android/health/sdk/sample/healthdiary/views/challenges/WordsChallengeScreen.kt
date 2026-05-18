@@ -52,7 +52,7 @@ fun WordsChallengeScreen(
     // State
     var currentWords by remember { mutableStateOf(selectRandomWords(allWords, 3)) }
     var isReverse by remember { mutableStateOf(Random.nextBoolean()) }
-    var isHidden by remember { mutableStateOf(false) }
+    var isHidden by remember { mutableStateOf(true) }
     var isSpeaking by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
     
@@ -78,7 +78,7 @@ fun WordsChallengeScreen(
         isSpeaking = false
         currentWords = selectRandomWords(allWords, 3)
         isReverse = Random.nextBoolean()
-        isHidden = false
+        isHidden = true
     }
     
     // Speak the words

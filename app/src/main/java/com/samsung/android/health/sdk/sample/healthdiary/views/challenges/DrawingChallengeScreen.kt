@@ -97,7 +97,7 @@ fun DrawingChallengeScreen(
     var drawingState by remember { mutableStateOf<DrawingState>(DrawingState.Loading) }
     
     // Timer state
-    var isHidden by remember { mutableStateOf(false) }
+    var isHidden by remember { mutableStateOf(true) }
     var timeRemaining by remember { mutableStateOf(15) }
     var isTimerRunning by remember { mutableStateOf(false) }
     var hasTimerStarted by remember { mutableStateOf(false) }
@@ -150,7 +150,7 @@ fun DrawingChallengeScreen(
     
     // Generate new challenge
     fun generateNewChallenge() {
-        isHidden = false
+        isHidden = true
         timeRemaining = 15
         isTimerRunning = false
         hasTimerStarted = false
