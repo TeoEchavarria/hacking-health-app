@@ -95,3 +95,31 @@ data class ValidationResult(
     val isValid: Boolean,
     val errorMessage: String?
 )
+
+/**
+ * Single raw BP reading entry returned by
+ * GET /health/patient/{patientId}/blood-pressure-readings.
+ */
+data class PatientBloodPressureReadingItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("systolic") val systolic: Int,
+    @SerializedName("diastolic") val diastolic: Int,
+    @SerializedName("pulse") val pulse: Int?,
+    @SerializedName("timestamp") val timestamp: String,
+    @SerializedName("date") val date: String?,
+    @SerializedName("source") val source: String?,
+    @SerializedName("stage") val stage: String?,
+    @SerializedName("severity") val severity: String?,
+    @SerializedName("crisis_flag") val crisisFlag: Boolean = false,
+)
+
+/**
+ * Response from GET /health/patient/{patientId}/blood-pressure-readings.
+ */
+data class PatientBloodPressureReadingsResponse(
+    @SerializedName("patient_id") val patientId: String,
+    @SerializedName("patient_name") val patientName: String?,
+    @SerializedName("days_requested") val daysRequested: Int,
+    @SerializedName("readings") val readings: List<PatientBloodPressureReadingItem>,
+    @SerializedName("count") val count: Int,
+)

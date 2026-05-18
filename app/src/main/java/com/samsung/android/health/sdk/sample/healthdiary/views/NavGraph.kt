@@ -31,6 +31,9 @@ sealed class Screen(val route: String) {
     object StepsHistory : Screen("steps_history")
     object SleepHistory : Screen("sleep_history")
     object BPHistory : Screen("bp_history")
+    data class BPHistoryForPatient(val patientId: String) : Screen("bp_history/$patientId") {
+        companion object { const val ROUTE = "bp_history/{patientId}" }
+    }
     object OpenWearables : Screen("open_wearables")
     object AddMedication : Screen("add_medication")
     data class AddMedicationForPatient(val patientId: String) : Screen("add_medication/$patientId")
@@ -71,9 +74,17 @@ fun NavGraph() {
                 }
             }
             if (intent.getBooleanExtra("open_bp_history", false)) {
-                navController.navigate(Screen.BPHistory.route)
-                // Consume the extra so it doesn't re-trigger on recomposition
+                // If a patient_id is attached (caregiver notification), open
+                // that patient's history. Otherwise default to the user's own.
+                val targetPatientId = intent.getStringExtra("patient_id")
+                if (!targetPatientId.isNullOrBlank()) {
+                    navController.navigate(Screen.BPHistoryForPatient(targetPatientId).route)
+                } else {
+                    navController.navigate(Screen.BPHistory.route)
+                }
+                // Consume the extras so they don't re-trigger on recomposition
                 intent.removeExtra("open_bp_history")
+                intent.removeExtra("patient_id")
             }
         }
     }
@@ -98,10 +109,19 @@ fun NavGraph() {
                 onNavigateToTraining = { navController.navigate(Screen.Training.route) },
                 onNavigateToHabits = { navController.navigate(Screen.Habits.route) },
                 onNavigateToHeartRateHistory = { navController.navigate(Screen.HeartRateHistory.route) },
-                onNavigateToBPHistory = { navController.navigate(Screen.BPHistory.route) },
+                onNavigateToBPHistory = { patientId ->
+                    if (patientId.isNullOrBlank()) {
+                        navController.navigate(Screen.BPHistory.route)
+                    } else {
+                        navController.navigate(Screen.BPHistoryForPatient(patientId).route)
+                    }
+                },
                 onNavigateToStepsHistory = { navController.navigate(Screen.StepsHistory.route) },
                 onNavigateToSleepHistory = { navController.navigate(Screen.SleepHistory.route) },
                 onNavigateToAddMedication = { navController.navigate(Screen.AddMedication.route) },
+                onNavigateToEditMedication = { medicationId ->
+                    navController.navigate(Screen.EditMedication(medicationId).route)
+                },
                 onNavigateToDailyChallenge = { navController.navigate(Screen.DailyChallenge.route) },
                 onNavigateToSharedMap = { navController.navigate(Screen.SharedMap.route) },
                 onLogout = {
@@ -187,6 +207,20 @@ fun NavGraph() {
             )
         }
 
+        // Caregiver view of a specific patient's BP history.
+        composable(
+            route = Screen.BPHistoryForPatient.ROUTE,
+            arguments = listOf(
+                navArgument("patientId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val pid = backStackEntry.arguments?.getString("patientId")
+            BloodPressureHistoryScreen(
+                onNavigateBack = { navController.popBackStack() },
+                patientId = pid
+            )
+        }
+
         composable(Screen.Training.route) {
             TrainingSessionScreen(
                 onNavigateBack = { navController.popBackStack() },
@@ -224,6 +258,20 @@ fun NavGraph() {
             AddMedicationScreen(
                 onNavigateBack = { navController.popBackStack() },
                 patientId = patientId
+            )
+        }
+
+        // Edit existing medication (swipe-right gesture on a reminder card)
+        composable(
+            route = Screen.EditMedication.ROUTE,
+            arguments = listOf(
+                navArgument("medicationId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val mid = backStackEntry.arguments?.getString("medicationId")
+            AddMedicationScreen(
+                onNavigateBack = { navController.popBackStack() },
+                medicationId = mid
             )
         }
         

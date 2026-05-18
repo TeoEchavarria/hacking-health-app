@@ -121,7 +121,8 @@ interface MedicationApiService {
     suspend fun untakeMedication(
         @Header("Authorization") authorization: String,
         @Path("medicationId") medicationId: String,
-        @Query("date") date: String
+        @Query("date") date: String,
+        @Query("scheduledTime") scheduledTime: String? = null
     ): Response<MedicationMessageResponse>
     
     /**

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,11 +41,12 @@ fun MedicationReminderCard(
     onMarkAsTaken: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val period = remember(time) { MedicationTimePeriod.fromTimeString(time) }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = period.containerColor
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
@@ -67,12 +69,7 @@ fun MedicationReminderCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            when (medicationType) {
-                                MedicationType.PILL -> SandboxPrimaryFixed.copy(alpha = 0.4f)
-                                MedicationType.INJECTION -> SandboxTertiaryFixed.copy(alpha = 0.4f)
-                            }
-                        ),
+                        .background(period.iconBackground),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -96,7 +93,7 @@ fun MedicationReminderCard(
                     )
                     
                     Text(
-                        text = "$time • $instructions",
+                        text = "${period.emoji} $time • $instructions",
                         style = MaterialTheme.typography.bodySmall,
                         color = SandboxOnSurfaceVariant,
                         fontSize = 13.sp
@@ -149,4 +146,50 @@ fun MedicationReminderCard(
 enum class MedicationType {
     PILL,
     INJECTION
+}
+
+/**
+ * Time-of-day color coding so the user can tell at a glance whether a
+ * reminder is for the morning, midday or night.
+ *
+ * Bands:
+ * - Morning  05:00 – 11:59  → soft yellow
+ * - Midday   12:00 – 17:59  → calm green
+ * - Night    18:00 – 04:59  → cool blue
+ */
+enum class MedicationTimePeriod(
+    val emoji: String,
+    val containerColor: Color,
+    val iconBackground: Color
+) {
+    MORNING(
+        emoji = "🌅",
+        containerColor = Color(0xFFFFF8DC), // light yellow
+        iconBackground = Color(0xFFFFE082)  // amber 200
+    ),
+    MIDDAY(
+        emoji = "🌞",
+        containerColor = Color(0xFFE8F5E9), // light green
+        iconBackground = Color(0xFFA5D6A7)  // green 200
+    ),
+    NIGHT(
+        emoji = "🌙",
+        containerColor = Color(0xFFE3F2FD), // light blue
+        iconBackground = Color(0xFF90CAF9)  // blue 200
+    );
+
+    companion object {
+        /**
+         * Parse an "HH:mm" string (e.g. "08:30", "21:00") and return the
+         * corresponding period. Falls back to MIDDAY on unparseable input.
+         */
+        fun fromTimeString(time: String): MedicationTimePeriod {
+            val hour = time.substringBefore(":").trim().toIntOrNull() ?: return MIDDAY
+            return when (hour) {
+                in 5..11 -> MORNING
+                in 12..17 -> MIDDAY
+                else -> NIGHT // 18..23 and 0..4
+            }
+        }
+    }
 }

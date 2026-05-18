@@ -426,14 +426,25 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Mark a medication as taken.
+     *
+     * If [scheduledTime] is provided, the take is associated with that
+     * specific slot so the card for that slot can hide independently while
+     * the other slots remain actionable.
      */
-    fun takeMedication(medicationId: String) {
+    fun takeMedication(medicationId: String, scheduledTime: String? = null) {
         viewModelScope.launch {
-            val result = medicationRepository.takeMedication(medicationId)
-            
+            val result = medicationRepository.takeMedication(
+                medicationId = medicationId,
+                scheduledTime = scheduledTime
+            )
+
             result.fold(
                 onSuccess = {
-                    Log.i(TAG, "Medication $medicationId marked as taken")
+                    Log.i(
+                        TAG,
+                        "Medication $medicationId marked as taken" +
+                            (scheduledTime?.let { " (slot $it)" } ?: "")
+                    )
                     // Refresh medications list
                     loadMedications()
                     // Refresh calendar events
@@ -450,14 +461,22 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     /**
      * Remove medication take.
      */
-    fun untakeMedication(medicationId: String) {
+    fun untakeMedication(medicationId: String, scheduledTime: String? = null) {
         viewModelScope.launch {
             val today = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val result = medicationRepository.untakeMedication(medicationId, today)
-            
+            val result = medicationRepository.untakeMedication(
+                medicationId = medicationId,
+                date = today,
+                scheduledTime = scheduledTime
+            )
+
             result.fold(
                 onSuccess = {
-                    Log.i(TAG, "Medication $medicationId unmarked")
+                    Log.i(
+                        TAG,
+                        "Medication $medicationId unmarked" +
+                            (scheduledTime?.let { " (slot $it)" } ?: "")
+                    )
                     // Refresh medications list
                     loadMedications()
                     // Refresh calendar events
@@ -466,6 +485,27 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 },
                 onFailure = { error ->
                     Log.e(TAG, "Failed to unmark medication: ${error.message}")
+                }
+            )
+        }
+    }
+
+    /**
+     * Permanently delete a medication reminder.
+     * Triggered from the swipe-to-dismiss gesture on the calendar list.
+     */
+    fun deleteMedication(medicationId: String) {
+        viewModelScope.launch {
+            val result = medicationRepository.deleteMedication(medicationId)
+            result.fold(
+                onSuccess = {
+                    Log.i(TAG, "Medication $medicationId deleted")
+                    loadMedications()
+                    val current = _calendarState.value
+                    loadCalendarEvents(current.currentYear, current.currentMonth)
+                },
+                onFailure = { error ->
+                    Log.e(TAG, "Failed to delete medication: ${error.message}")
                 }
             )
         }

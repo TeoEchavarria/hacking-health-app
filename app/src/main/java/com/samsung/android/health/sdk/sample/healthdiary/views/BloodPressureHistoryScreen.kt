@@ -37,18 +37,30 @@ import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BPTrendData
 @Composable
 fun BloodPressureHistoryScreen(
     onNavigateBack: () -> Unit,
+    patientId: String? = null,
     viewModel: BloodPressureHistoryViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(patientId) {
+        viewModel.setPatientId(patientId)
+    }
+
+    val titleText = when {
+        uiState.isCaregiverView && !uiState.patientName.isNullOrBlank() ->
+            "Historial de ${uiState.patientName}"
+        uiState.isCaregiverView -> "Historial del paciente"
+        else -> "Historial de Presión Arterial"
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
-                        text = "Historial de Presión Arterial",
+                        text = titleText,
                         fontWeight = FontWeight.Bold
-                    ) 
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {

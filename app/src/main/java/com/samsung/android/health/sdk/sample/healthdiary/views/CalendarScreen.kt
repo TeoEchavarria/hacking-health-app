@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,6 +55,7 @@ fun CalendarScreen(
     onNavigateToHeartRateHistory: () -> Unit = {},
     onNavigateToBPHistory: () -> Unit = {},
     onNavigateToAddMedication: () -> Unit = {},
+    onNavigateToEditMedication: (medicationId: String) -> Unit = {},
     calendarViewModel: CalendarViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -179,15 +182,18 @@ fun CalendarScreen(
             isLoading = medicationsState.isLoading,
             error = medicationsState.error,
             isEditable = medicationsState.isEditable,
-            onMarkAsTaken = { medicationId, isTaken ->
-                if (isTaken) {
-                    calendarViewModel.untakeMedication(medicationId)
-                } else {
-                    calendarViewModel.takeMedication(medicationId)
-                }
+            onTakeSlot = { medicationId, scheduledTime ->
+                calendarViewModel.takeMedication(medicationId, scheduledTime)
+            },
+            onUntakeSlot = { medicationId, scheduledTime ->
+                calendarViewModel.untakeMedication(medicationId, scheduledTime)
             },
             onRefresh = { calendarViewModel.loadMedications() },
-            onAddMedication = onNavigateToAddMedication
+            onAddMedication = onNavigateToAddMedication,
+            onEditMedication = onNavigateToEditMedication,
+            onDeleteMedication = { medicationId ->
+                calendarViewModel.deleteMedication(medicationId)
+            }
         )
         
         /* CALENDAR GRID - COMMENTED OUT
@@ -326,10 +332,21 @@ private fun MedicationsSectionReal(
     isLoading: Boolean,
     error: String?,
     isEditable: Boolean = true,
-    onMarkAsTaken: (String, Boolean) -> Unit,
+    onTakeSlot: (medicationId: String, scheduledTime: String) -> Unit,
+    onUntakeSlot: (medicationId: String, scheduledTime: String) -> Unit,
     onRefresh: () -> Unit,
-    onAddMedication: () -> Unit = {}
+    onAddMedication: () -> Unit = {},
+    onEditMedication: (String) -> Unit = {},
+    onDeleteMedication: (String) -> Unit = {}
 ) {
+    // Expand every medication into one row per scheduled slot so a med that
+    // must be taken twice a day appears twice. Each slot tracks its own
+    // taken-state so marking one does NOT hide the other.
+    val slots = remember(medications) { medications.flatMap { it.toSlots() } }
+    val pendingSlots = slots.filter { it.take == null }
+    val takenSlots = slots.filter { it.take != null }
+    var showTakenToday by remember { mutableStateOf(false) }
+
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -360,8 +377,8 @@ private fun MedicationsSectionReal(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Pending badge
-                val pending = medications.count { !it.isTakenToday }
+                // Pending badge — counts pending *slots*, not medications
+                val pending = pendingSlots.size
                 if (pending > 0) {
                     Surface(
                         color = SandboxPrimaryFixed,
@@ -461,27 +478,109 @@ private fun MedicationsSectionReal(
                 }
             }
             else -> {
-                // Medication cards
-                medications.forEach { medWithTakes ->
-                    val med = medWithTakes.medication
+                // Pending slots — one card per scheduled time.
+                pendingSlots.forEach { slot ->
+                    val med = slot.medication
                     val medType = when (med.medicationType.lowercase()) {
                         "injection" -> MedicationType.INJECTION
                         else -> MedicationType.PILL
                     }
-                    
-                    MedicationReminderCard(
+
+                    SwipeableMedicationReminderCard(
+                        medicationId = med.id,
+                        slotKey = slot.scheduledTime,
                         medicationName = med.name,
                         dosage = med.dosage,
-                        time = med.time,
+                        time = slot.scheduledTime,
                         instructions = med.instructions,
                         medicationType = medType,
-                        isTaken = medWithTakes.isTakenToday,
+                        isTaken = false,
                         isEditable = isEditable,
-                        onMarkAsTaken = { onMarkAsTaken(med.id, medWithTakes.isTakenToday) }
+                        onMarkAsTaken = { onTakeSlot(med.id, slot.scheduledTime) },
+                        onEdit = { onEditMedication(med.id) },
+                        onDelete = { onDeleteMedication(med.id) }
                     )
+                }
+
+                // "Ver tomadas de hoy" toggle + collapsed list of completed slots.
+                if (takenSlots.isNotEmpty()) {
+                    TextButton(
+                        onClick = { showTakenToday = !showTakenToday },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (showTakenToday) {
+                                "Ocultar tomadas de hoy (${takenSlots.size})"
+                            } else {
+                                "Ver tomadas de hoy (${takenSlots.size})"
+                            },
+                            color = SandboxPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    if (showTakenToday) {
+                        takenSlots.forEach { slot ->
+                            val med = slot.medication
+                            val medType = when (med.medicationType.lowercase()) {
+                                "injection" -> MedicationType.INJECTION
+                                else -> MedicationType.PILL
+                            }
+
+                            SwipeableMedicationReminderCard(
+                                medicationId = med.id,
+                                slotKey = "${slot.scheduledTime}-taken",
+                                medicationName = med.name,
+                                dosage = med.dosage,
+                                time = slot.scheduledTime,
+                                instructions = med.instructions,
+                                medicationType = medType,
+                                isTaken = true,
+                                isEditable = isEditable,
+                                onMarkAsTaken = {
+                                    onUntakeSlot(med.id, slot.scheduledTime)
+                                },
+                                onEdit = { onEditMedication(med.id) },
+                                onDelete = { onDeleteMedication(med.id) }
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * A single scheduled slot derived from a [MedicationWithTakes]. Each
+ * medication produces one slot per entry in its `times` list (or a single
+ * slot for legacy single-time meds), paired with the matching take record
+ * if the user has already marked that specific slot as completed today.
+ */
+private data class MedicationSlot(
+    val medication: com.samsung.android.health.sdk.sample.healthdiary.api.models.Medication,
+    val scheduledTime: String,
+    val take: com.samsung.android.health.sdk.sample.healthdiary.api.models.MedicationTake?
+)
+
+/**
+ * Flatten a [MedicationWithTakes] into one [MedicationSlot] per scheduled
+ * time of the day. Existing takes are matched to their slot by
+ * `scheduledTime`; legacy takes without a slot are assigned in order so old
+ * data still appears as completed.
+ */
+private fun MedicationWithTakes.toSlots(): List<MedicationSlot> {
+    val med = medication
+    val times = med.scheduledTimes().ifEmpty { listOf(med.time) }
+    val takesByTime = takes
+        .filter { !it.scheduledTime.isNullOrBlank() }
+        .associateBy { it.scheduledTime!! }
+    val legacyTakes = takes.filter { it.scheduledTime.isNullOrBlank() }.toMutableList()
+
+    return times.map { time ->
+        val matched = takesByTime[time]
+            ?: legacyTakes.removeFirstOrNull()
+        MedicationSlot(med, time, matched)
     }
 }
 
@@ -1029,3 +1128,177 @@ private fun HistoryEntryItem(
         }
     }
 }
+
+/**
+ * Medication reminder card wrapped in a swipe-to-dismiss container.
+ *
+ * Gestures:
+ * - Swipe right (start-to-end) → navigate to edit screen.
+ * - Swipe left (end-to-start)  → ask for confirmation, then delete.
+ *
+ * Swipe gestures are only enabled when [isEditable] is true (i.e. the
+ * current user owns this medication).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableMedicationReminderCard(
+    medicationId: String,
+    medicationName: String,
+    dosage: String,
+    time: String,
+    instructions: String,
+    medicationType: MedicationType,
+    isTaken: Boolean,
+    isEditable: Boolean,
+    onMarkAsTaken: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    slotKey: String = time
+) {
+    if (!isEditable) {
+        MedicationReminderCard(
+            medicationName = medicationName,
+            dosage = dosage,
+            time = time,
+            instructions = instructions,
+            medicationType = medicationType,
+            isTaken = isTaken,
+            isEditable = false,
+            onMarkAsTaken = onMarkAsTaken
+        )
+        return
+    }
+
+    val stateKey = "$medicationId|$slotKey"
+    var showDeleteConfirm by remember(stateKey) { mutableStateOf(false) }
+
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    onEdit()
+                    // Don't actually dismiss — keep the card in place after edit.
+                    false
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    showDeleteConfirm = true
+                    // Wait for confirmation before dismissing.
+                    false
+                }
+                SwipeToDismissBoxValue.Settled -> false
+            }
+        },
+        // Require a noticeable drag before triggering the action.
+        positionalThreshold = { distance -> distance * 0.5f }
+    )
+
+    // Snap back to the resting position after each gesture so the
+    // background icons disappear once the action has fired.
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            dismissState.reset()
+        }
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = Modifier.fillMaxWidth(),
+        backgroundContent = {
+            SwipeActionBackground(dismissState.dismissDirection)
+        }
+    ) {
+        MedicationReminderCard(
+            medicationName = medicationName,
+            dosage = dosage,
+            time = time,
+            instructions = instructions,
+            medicationType = medicationType,
+            isTaken = isTaken,
+            isEditable = true,
+            onMarkAsTaken = onMarkAsTaken
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Eliminar recordatorio") },
+            text = {
+                Text("¿Deseas eliminar \"$medicationName\"? Esta acción no se puede deshacer.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    }
+                ) {
+                    Text("Eliminar", color = SandboxError)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+}
+
+/**
+ * Colored background shown under the medication card while the user
+ * swipes it sideways. Green + edit icon when swiping right, red + trash
+ * icon when swiping left.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeActionBackground(direction: SwipeToDismissBoxValue) {
+    val (bgColor, icon, label, alignment) = when (direction) {
+        SwipeToDismissBoxValue.StartToEnd -> SwipeActionVisuals(
+            color = SandboxPrimary,
+            icon = Icons.Default.Edit,
+            label = "Editar",
+            alignment = Alignment.CenterStart
+        )
+        SwipeToDismissBoxValue.EndToStart -> SwipeActionVisuals(
+            color = SandboxError,
+            icon = Icons.Default.Delete,
+            label = "Eliminar",
+            alignment = Alignment.CenterEnd
+        )
+        SwipeToDismissBoxValue.Settled -> return
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(24.dp))
+            .background(bgColor)
+            .padding(horizontal = 24.dp),
+        contentAlignment = alignment
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = Color.White
+            )
+            Text(
+                text = label,
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+private data class SwipeActionVisuals(
+    val color: Color,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val label: String,
+    val alignment: Alignment
+)

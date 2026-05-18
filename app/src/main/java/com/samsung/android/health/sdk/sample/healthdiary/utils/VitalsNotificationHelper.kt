@@ -201,12 +201,18 @@ object VitalsNotificationHelper {
         // Use a unique ID based on timestamp to allow multiple notifications
         val notificationId = System.currentTimeMillis().toInt()
         
-        // Determine if this is a blood-pressure related alert (deep-link target)
+        // Determine if this is a blood-pressure related alert (deep-link target).
+        // The backend sends `alert_type` as the BiometricEventType, so we must
+        // recognise the voice/watch measurement variants here too, otherwise
+        // tapping the notification falls back to the generic Vitals screen
+        // instead of opening the patient's BP history.
         val isBpAlert = alertType?.let {
             it.contains("hypertens", ignoreCase = true) ||
                 it.contains("blood_pressure", ignoreCase = true) ||
                 it.contains("bp", ignoreCase = true) ||
-                it == "new_measurement"
+                it.equals("new_measurement", ignoreCase = true) ||
+                it.equals("voice_measurement", ignoreCase = true) ||
+                it.equals("watch_measurement", ignoreCase = true)
         } ?: false
 
         // Create intent to open app — deep link to BP history for BP alerts
@@ -219,6 +225,7 @@ object VitalsNotificationHelper {
                 putExtra("open_vitals", true)
             }
             data?.get("patient_id")?.let { putExtra("patient_id", it) }
+            data?.get("patient_name")?.let { putExtra("patient_name", it) }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,

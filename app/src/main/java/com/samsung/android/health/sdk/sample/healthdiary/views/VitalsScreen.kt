@@ -43,7 +43,7 @@ import java.util.Locale
 fun VitalsScreen(
     onNavigateToTracking: () -> Unit = {},
     onNavigateToBiometrics: () -> Unit = {},
-    onNavigateToBPHistory: () -> Unit = {},
+    onNavigateToBPHistory: (patientId: String?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -80,7 +80,10 @@ fun VitalsScreen(
                 linkedPatients = uiState.linkedPatients,
                 lastRefreshTime = uiState.lastRefreshTime,
                 onPatientSelected = { viewModel.selectPatient(it) },
-                onRefresh = { viewModel.refreshPatientData() }
+                onRefresh = { viewModel.refreshPatientData() },
+                onViewBPHistory = {
+                    uiState.selectedPatient?.let { onNavigateToBPHistory(it.patientId) }
+                }
             )
         }
         
@@ -193,7 +196,11 @@ fun VitalsScreen(
                                 // Other event types fall back to a quick toast for now.
                                 when (event.type) {
                                     BiometricEventType.VOICE_MEASUREMENT,
-                                    BiometricEventType.WATCH_MEASUREMENT -> onNavigateToBPHistory()
+                                    BiometricEventType.WATCH_MEASUREMENT -> onNavigateToBPHistory(
+                                        // Caregiver: open the patient's history;
+                                        // patient: pass null to load local data.
+                                        if (uiState.isCaregiverMode) uiState.selectedPatient?.patientId else null
+                                    )
                                     else -> Toast.makeText(
                                         context,
                                         event.message,
@@ -250,7 +257,8 @@ private fun CaregiverModeHeader(
     linkedPatients: List<LinkedPatient>,
     lastRefreshTime: Long,
     onPatientSelected: (LinkedPatient) -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onViewBPHistory: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -332,6 +340,20 @@ private fun CaregiverModeHeader(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
                     )
+                }
+
+                // Action: open patient's BP history (caregiver-facing)
+                if (selectedPatient != null) {
+                    TextButton(
+                        onClick = onViewBPHistory,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Ver historial de presión arterial",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }

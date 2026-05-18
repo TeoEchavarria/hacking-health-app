@@ -4,13 +4,17 @@ import com.samsung.android.health.sdk.sample.healthdiary.api.models.AudioParseRe
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.BloodPressureRequest
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.BloodPressureResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.ParseBPVoiceRequest
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.PatientBloodPressureReadingsResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.VoiceParseResult
 import okhttp3.MultipartBody
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * API service for blood pressure monitoring endpoints.
@@ -59,4 +63,20 @@ interface BloodPressureApiService {
         @Header("Authorization") token: String,
         @Part audio: MultipartBody.Part
     ): AudioParseResult
+
+    /**
+     * Get the patient's raw individual BP readings (caregiver-facing).
+     *
+     * @param token Authorization token (Bearer format)
+     * @param patientId Patient ID to fetch readings for
+     * @param days Number of days of history (1-180). Default 30.
+     * @param limit Max readings to return (1-2000). Default 500.
+     */
+    @GET("health/patient/{patientId}/blood-pressure-readings")
+    suspend fun getPatientBloodPressureReadings(
+        @Header("Authorization") token: String,
+        @Path("patientId") patientId: String,
+        @Query("days") days: Int = 30,
+        @Query("limit") limit: Int = 500
+    ): PatientBloodPressureReadingsResponse
 }

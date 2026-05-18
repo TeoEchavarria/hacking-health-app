@@ -9,8 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,13 +52,8 @@ fun AddMedicationScreen(
     val uiState by viewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    // Time picker state
-    var showTimePicker by remember { mutableStateOf(false) }
-    val timePickerState = rememberTimePickerState(
-        initialHour = uiState.time.split(":").getOrNull(0)?.toIntOrNull() ?: 8,
-        initialMinute = uiState.time.split(":").getOrNull(1)?.toIntOrNull() ?: 0,
-        is24Hour = true
-    )
+    // Time picker state — index = which slot is being edited (-1 = none)
+    var editingTimeIndex by remember { mutableStateOf(-1) }
 
     // Set patient ID if provided (caregiver mode)
     LaunchedEffect(patientId) {
@@ -202,54 +199,92 @@ fun AddMedicationScreen(
                 )
             }
             
-            // Time picker
+            // Time pickers — supports multiple reminders per day
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Hora de la toma *",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SandboxOnSurface
-                )
-                
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showTimePicker = true },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = SandboxSurfaceContainer
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = "Horarios de toma *",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SandboxOnSurface
+                    )
+                    TextButton(
+                        onClick = { viewModel.addTime() }
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "⏰",
-                                fontSize = 24.sp
-                            )
-                            Text(
-                                text = uiState.time,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = SandboxPrimary
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Añadir horario",
+                            tint = SandboxPrimary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Cambiar",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = SandboxSecondary
+                            text = "Añadir",
+                            color = SandboxPrimary,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
-                
+
+                uiState.times.forEachIndexed { index, slot ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { editingTimeIndex = index },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = SandboxSurfaceContainer
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "⏰",
+                                    fontSize = 24.sp
+                                )
+                                Text(
+                                    text = slot,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SandboxPrimary
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Cambiar",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = SandboxSecondary
+                                )
+                                if (uiState.times.size > 1) {
+                                    IconButton(
+                                        onClick = { viewModel.removeTimeAt(index) }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Quitar horario",
+                                            tint = SandboxError
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 uiState.timeError?.let { error ->
                     Text(
                         text = error,
@@ -356,24 +391,32 @@ fun AddMedicationScreen(
         )
     }
     
-    // Time Picker Dialog
-    if (showTimePicker) {
+    // Time Picker Dialog — one slot at a time
+    if (editingTimeIndex >= 0 && editingTimeIndex < uiState.times.size) {
+        val current = uiState.times[editingTimeIndex]
+        val pickerState = key(editingTimeIndex, current) {
+            rememberTimePickerState(
+                initialHour = current.split(":").getOrNull(0)?.toIntOrNull() ?: 8,
+                initialMinute = current.split(":").getOrNull(1)?.toIntOrNull() ?: 0,
+                is24Hour = true
+            )
+        }
         AlertDialog(
-            onDismissRequest = { showTimePicker = false },
+            onDismissRequest = { editingTimeIndex = -1 },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val hour = timePickerState.hour.toString().padStart(2, '0')
-                        val minute = timePickerState.minute.toString().padStart(2, '0')
-                        viewModel.updateTime("$hour:$minute")
-                        showTimePicker = false
+                        val hour = pickerState.hour.toString().padStart(2, '0')
+                        val minute = pickerState.minute.toString().padStart(2, '0')
+                        viewModel.updateTimeAt(editingTimeIndex, "$hour:$minute")
+                        editingTimeIndex = -1
                     }
                 ) {
                     Text("Confirmar", color = SandboxPrimary)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
+                TextButton(onClick = { editingTimeIndex = -1 }) {
                     Text("Cancelar")
                 }
             },
@@ -384,7 +427,7 @@ fun AddMedicationScreen(
                 )
             },
             text = {
-                TimePicker(state = timePickerState)
+                TimePicker(state = pickerState)
             }
         )
     }

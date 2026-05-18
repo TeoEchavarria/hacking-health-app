@@ -99,7 +99,7 @@ class MedicationRepository(private val context: Context) {
     suspend fun createMedication(
         name: String,
         dosage: String = "",
-        time: String,
+        times: List<String>,
         instructions: String = "",
         medicationType: String = "pill",
         patientId: String? = null
@@ -110,11 +110,19 @@ class MedicationRepository(private val context: Context) {
                 Log.e(TAG, "No auth token available")
                 return@withContext Result.failure(Exception("No has iniciado sesión"))
             }
-            
+
+            val sortedTimes = times.filter { it.isNotBlank() }.distinct().sorted()
+            if (sortedTimes.isEmpty()) {
+                return@withContext Result.failure(
+                    Exception("Debes elegir al menos un horario")
+                )
+            }
+
             val request = MedicationCreateRequest(
                 name = name,
                 dosage = dosage,
-                time = time,
+                time = sortedTimes.first(), // legacy compat
+                times = sortedTimes,
                 instructions = instructions,
                 medicationType = medicationType
             )
@@ -161,7 +169,7 @@ class MedicationRepository(private val context: Context) {
         medicationId: String,
         name: String? = null,
         dosage: String? = null,
-        time: String? = null,
+        times: List<String>? = null,
         instructions: String? = null,
         medicationType: String? = null,
         isActive: Boolean? = null
@@ -172,11 +180,17 @@ class MedicationRepository(private val context: Context) {
                 Log.e(TAG, "No auth token available")
                 return@withContext Result.failure(Exception("No has iniciado sesión"))
             }
-            
+
+            val sortedTimes = times
+                ?.filter { it.isNotBlank() }
+                ?.distinct()
+                ?.sorted()
+
             val request = MedicationUpdateRequest(
                 name = name,
                 dosage = dosage,
-                time = time,
+                time = sortedTimes?.firstOrNull(),
+                times = sortedTimes,
                 instructions = instructions,
                 medicationType = medicationType,
                 isActive = isActive
@@ -243,7 +257,8 @@ class MedicationRepository(private val context: Context) {
     suspend fun takeMedication(
         medicationId: String,
         notes: String? = null,
-        takenAt: String? = null
+        takenAt: String? = null,
+        scheduledTime: String? = null
     ): Result<MedicationTake> = withContext(Dispatchers.IO) {
         try {
             val token = TokenManager.getToken()
@@ -251,11 +266,12 @@ class MedicationRepository(private val context: Context) {
                 Log.e(TAG, "No auth token available")
                 return@withContext Result.failure(Exception("No has iniciado sesión"))
             }
-            
+
             val request = TakeMedicationRequest(
                 medicationId = medicationId,
                 notes = notes,
-                takenAt = takenAt
+                takenAt = takenAt,
+                scheduledTime = scheduledTime
             )
             
             val response = apiService.takeMedication(
@@ -284,7 +300,8 @@ class MedicationRepository(private val context: Context) {
      */
     suspend fun untakeMedication(
         medicationId: String,
-        date: String
+        date: String,
+        scheduledTime: String? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val token = TokenManager.getToken()
@@ -292,11 +309,12 @@ class MedicationRepository(private val context: Context) {
                 Log.e(TAG, "No auth token available")
                 return@withContext Result.failure(Exception("No has iniciado sesión"))
             }
-            
+
             val response = apiService.untakeMedication(
                 authorization = "Bearer $token",
                 medicationId = medicationId,
-                date = date
+                date = date,
+                scheduledTime = scheduledTime
             )
             
             if (response.isSuccessful) {

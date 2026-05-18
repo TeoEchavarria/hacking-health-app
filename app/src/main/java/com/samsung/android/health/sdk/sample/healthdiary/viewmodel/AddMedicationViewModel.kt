@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 data class AddMedicationUiState(
     val name: String = "",
     val dosage: String = "",
-    val time: String = "08:00",
+    val times: List<String> = listOf("08:00"),
     val instructions: String = "",
     val medicationType: String = "pill", // "pill" or "injection"
     val isLoading: Boolean = false,
@@ -76,11 +76,12 @@ class AddMedicationViewModel(
             val result = medicationRepository.getMedicationById(medicationId)
             result.fold(
                 onSuccess = { med ->
+                    val loaded = med.scheduledTimes().ifEmpty { listOf(med.time.ifBlank { "08:00" }) }
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         name = med.name,
                         dosage = med.dosage,
-                        time = med.time,
+                        times = loaded,
                         instructions = med.instructions,
                         medicationType = med.medicationType.lowercase()
                     )
@@ -109,10 +110,36 @@ class AddMedicationViewModel(
     }
 
     fun updateTime(value: String) {
+        // Backward-compat helper: replace first time entry.
+        val newTimes = _uiState.value.times.toMutableList()
+        if (newTimes.isEmpty()) newTimes.add(value) else newTimes[0] = value
         _uiState.value = _uiState.value.copy(
-            time = value,
+            times = newTimes,
             timeError = null
         )
+    }
+
+    /** Replace the time at [index] with [value]. */
+    fun updateTimeAt(index: Int, value: String) {
+        val newTimes = _uiState.value.times.toMutableList()
+        if (index in newTimes.indices) {
+            newTimes[index] = value
+            _uiState.value = _uiState.value.copy(times = newTimes, timeError = null)
+        }
+    }
+
+    /** Add a new reminder time slot. */
+    fun addTime(value: String = "08:00") {
+        val newTimes = _uiState.value.times + value
+        _uiState.value = _uiState.value.copy(times = newTimes, timeError = null)
+    }
+
+    /** Remove the reminder time at [index]. Keeps at least one slot. */
+    fun removeTimeAt(index: Int) {
+        val current = _uiState.value.times
+        if (current.size <= 1) return
+        val newTimes = current.toMutableList().also { it.removeAt(index) }
+        _uiState.value = _uiState.value.copy(times = newTimes, timeError = null)
     }
 
     fun updateInstructions(value: String) {
@@ -137,9 +164,13 @@ class AddMedicationViewModel(
             isValid = false
         }
 
-        // Validate time format (HH:MM)
+        // Validate every time entry (HH:MM)
         val timePattern = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)\$")
-        if (!timePattern.matches(current.time)) {
+        val cleaned = current.times.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleaned.isEmpty()) {
+            _uiState.value = _uiState.value.copy(timeError = "Añade al menos un horario")
+            isValid = false
+        } else if (cleaned.any { !timePattern.matches(it) }) {
             _uiState.value = _uiState.value.copy(timeError = "Formato inválido. Usa HH:MM")
             isValid = false
         }
@@ -163,13 +194,18 @@ class AddMedicationViewModel(
             )
 
             val current = _uiState.value
+            val sanitizedTimes = current.times
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sorted()
 
             val result = if (current.isEditMode && current.medicationId != null) {
                 medicationRepository.updateMedication(
                     medicationId = current.medicationId,
                     name = current.name.trim(),
                     dosage = current.dosage.trim(),
-                    time = current.time,
+                    times = sanitizedTimes,
                     instructions = current.instructions.trim(),
                     medicationType = current.medicationType
                 )
@@ -177,7 +213,7 @@ class AddMedicationViewModel(
                 medicationRepository.createMedication(
                     name = current.name.trim(),
                     dosage = current.dosage.trim(),
-                    time = current.time,
+                    times = sanitizedTimes,
                     instructions = current.instructions.trim(),
                     medicationType = current.medicationType,
                     patientId = targetPatientId

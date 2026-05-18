@@ -29,7 +29,9 @@ data class Medication(
     @SerializedName("dosage")
     val dosage: String,
     @SerializedName("time")
-    val time: String, // HH:MM
+    val time: String, // HH:MM (legacy / first scheduled time)
+    @SerializedName("times")
+    val times: List<String>? = null, // Lista de horarios HH:MM
     @SerializedName("instructions")
     val instructions: String,
     @SerializedName("medicationType")
@@ -50,6 +52,15 @@ data class Medication(
             else -> MedicationType.PILL
         }
     }
+
+    /**
+     * Devuelve siempre una lista de horarios (con fallback al campo legacy).
+     */
+    fun scheduledTimes(): List<String> {
+        val list = times?.filter { it.isNotBlank() }
+        if (!list.isNullOrEmpty()) return list
+        return if (time.isNotBlank()) listOf(time) else emptyList()
+    }
 }
 
 /**
@@ -61,7 +72,9 @@ data class MedicationCreateRequest(
     @SerializedName("dosage")
     val dosage: String = "",
     @SerializedName("time")
-    val time: String,
+    val time: String? = null,
+    @SerializedName("times")
+    val times: List<String>? = null,
     @SerializedName("instructions")
     val instructions: String = "",
     @SerializedName("medicationType")
@@ -78,6 +91,8 @@ data class MedicationUpdateRequest(
     val dosage: String? = null,
     @SerializedName("time")
     val time: String? = null,
+    @SerializedName("times")
+    val times: List<String>? = null,
     @SerializedName("instructions")
     val instructions: String? = null,
     @SerializedName("medicationType")
@@ -100,6 +115,8 @@ data class MedicationTake(
     val takenAt: String,
     @SerializedName("date")
     val date: String, // YYYY-MM-DD
+    @SerializedName("scheduledTime")
+    val scheduledTime: String? = null, // "HH:MM" — horario al que corresponde
     @SerializedName("notes")
     val notes: String? = null,
     @SerializedName("createdAt")
@@ -115,7 +132,9 @@ data class TakeMedicationRequest(
     @SerializedName("notes")
     val notes: String? = null,
     @SerializedName("takenAt")
-    val takenAt: String? = null // ISO datetime
+    val takenAt: String? = null, // ISO datetime
+    @SerializedName("scheduledTime")
+    val scheduledTime: String? = null // "HH:MM" — slot específico que se fulfilla
 )
 
 /**
