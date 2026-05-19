@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.*
+import com.samsung.android.health.sdk.sample.healthdiary.medication.MedicationSyncWorker
 import com.samsung.android.health.sdk.sample.healthdiary.utils.AuthEventBus
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
 import kotlinx.coroutines.Dispatchers
@@ -144,6 +145,9 @@ class MedicationRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 val medication = response.body()!!
                 Log.i(TAG, "Created medication: ${medication.name}")
+                if (patientId == null) {
+                    MedicationSyncWorker.enqueueOnce(context)
+                }
                 Result.success(medication)
             } else {
                 handleError(response.code(), response.errorBody()?.string())
@@ -205,6 +209,7 @@ class MedicationRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 val medication = response.body()!!
                 Log.i(TAG, "Updated medication: ${medication.name}")
+                MedicationSyncWorker.enqueueOnce(context)
                 Result.success(medication)
             } else {
                 handleError(response.code(), response.errorBody()?.string())
@@ -237,6 +242,7 @@ class MedicationRepository(private val context: Context) {
             
             if (response.isSuccessful) {
                 Log.i(TAG, "Deleted medication: $medicationId")
+                MedicationSyncWorker.enqueueOnce(context)
                 Result.success(Unit)
             } else {
                 handleError(response.code(), response.errorBody()?.string())
@@ -290,7 +296,48 @@ class MedicationRepository(private val context: Context) {
             handleException(e, "registrar toma de medicamento")
         }
     }
-    
+
+    /**
+     * Record several medications as taken in one batched call.
+     * Triggered by the grouped alarm "Ya los tomé" notification action so
+     * the caregiver receives a single batched event instead of N pushes.
+     */
+    suspend fun takeMedicationBatch(
+        items: List<TakeMedicationBatchItem>,
+        takenAt: String? = null,
+        scheduledTime: String? = null
+    ): Result<TakeMedicationBatchResponse> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+            if (items.isEmpty()) {
+                return@withContext Result.failure(IllegalArgumentException("Empty batch"))
+            }
+
+            val request = TakeMedicationBatchRequest(
+                medications = items,
+                takenAt = takenAt,
+                scheduledTime = scheduledTime
+            )
+            val response = apiService.takeMedicationBatch(
+                authorization = "Bearer $token",
+                request = request
+            )
+            if (response.isSuccessful && response.body() != null) {
+                val body = response.body()!!
+                Log.i(TAG, "Recorded ${body.count} takes in batch (slot=$scheduledTime)")
+                Result.success(body)
+            } else {
+                handleError(response.code(), response.errorBody()?.string())
+            }
+        } catch (e: Exception) {
+            handleException(e, "registrar tomas en batch")
+        }
+    }
+
     /**
      * Remove a medication take record.
      * 

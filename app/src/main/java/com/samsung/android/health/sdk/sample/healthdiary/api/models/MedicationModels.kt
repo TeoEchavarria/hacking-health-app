@@ -138,6 +138,41 @@ data class TakeMedicationRequest(
 )
 
 /**
+ * Un item dentro de un request de toma en batch
+ */
+data class TakeMedicationBatchItem(
+    @SerializedName("medicationId")
+    val medicationId: String,
+    @SerializedName("scheduledTime")
+    val scheduledTime: String? = null,
+    @SerializedName("notes")
+    val notes: String? = null
+)
+
+/**
+ * Request para registrar la toma de varios medicamentos a la vez.
+ * Usado por la confirmación de la alarma agrupada.
+ */
+data class TakeMedicationBatchRequest(
+    @SerializedName("medications")
+    val medications: List<TakeMedicationBatchItem>,
+    @SerializedName("takenAt")
+    val takenAt: String? = null,
+    @SerializedName("scheduledTime")
+    val scheduledTime: String? = null
+)
+
+/**
+ * Respuesta del endpoint de toma en batch.
+ */
+data class TakeMedicationBatchResponse(
+    @SerializedName("takes")
+    val takes: List<MedicationTake>,
+    @SerializedName("count")
+    val count: Int
+)
+
+/**
  * Medicamento con sus tomas del día
  */
 data class MedicationWithTakes(

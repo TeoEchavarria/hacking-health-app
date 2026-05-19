@@ -154,6 +154,12 @@
         <receiver
             android:name=".habit.HabitAlarmReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".medication.MedicationAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".medication.MedicationTakeActionReceiver"
+            android:exported="false" />
         <activity android:name=".activity.StepActivity"
             android:screenOrientation="portrait" />
         <activity android:name=".activity.HeartRateActivity"

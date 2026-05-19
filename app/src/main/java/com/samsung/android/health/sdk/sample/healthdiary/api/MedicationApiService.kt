@@ -108,6 +108,18 @@ interface MedicationApiService {
         @Header("Authorization") authorization: String,
         @Body request: TakeMedicationRequest
     ): Response<MedicationTake>
+
+    /**
+     * Record multiple medications as taken in a single batched call.
+     *
+     * Backend fires ONE batched event for the caregiver instead of one
+     * notification per pill. Intended for confirming a grouped alarm.
+     */
+    @POST("/medications/take-batch")
+    suspend fun takeMedicationBatch(
+        @Header("Authorization") authorization: String,
+        @Body request: TakeMedicationBatchRequest
+    ): Response<TakeMedicationBatchResponse>
     
     /**
      * Remove a medication take record.

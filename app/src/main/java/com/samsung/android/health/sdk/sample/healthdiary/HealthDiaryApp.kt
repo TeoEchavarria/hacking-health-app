@@ -10,6 +10,7 @@ import androidx.work.Configuration
 import com.openwearables.health.sdk.OpenWearablesHealthSDK
 import com.openwearables.health.sdk.OWLogLevel
 import com.samsung.android.health.sdk.sample.healthdiary.config.ConfigInitializer
+import com.samsung.android.health.sdk.sample.healthdiary.medication.MedicationSyncWorker
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -20,6 +21,7 @@ class HealthDiaryApp : Application(), Configuration.Provider {
 
     companion object {
         const val CHANNEL_VITALS = "vitals_alerts"
+        const val CHANNEL_MEDICATION = "medication_reminder"
     }
 
     override fun onCreate() {
@@ -33,6 +35,10 @@ class HealthDiaryApp : Application(), Configuration.Provider {
         
         // Initialize OpenWearables SDK
         initializeOpenWearablesSDK()
+
+        // Sync medications and schedule grouped alarms (one-shot + periodic safety net).
+        MedicationSyncWorker.enqueueOnce(this)
+        MedicationSyncWorker.enqueuePeriodic(this)
     }
     
     private fun createNotificationChannels() {
@@ -52,6 +58,19 @@ class HealthDiaryApp : Application(), Configuration.Provider {
             notificationManager.createNotificationChannel(vitalsChannel)
             
             Log.i("HealthDiaryApp", "Created notification channel: $CHANNEL_VITALS")
+
+            // Medication reminders channel (heads-up for scheduled pill alarms)
+            val medicationChannel = NotificationChannel(
+                CHANNEL_MEDICATION,
+                "Recordatorios de medicamentos",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alarmas agrupadas para tomar tus medicamentos a tiempo"
+                enableVibration(true)
+                enableLights(true)
+            }
+            notificationManager.createNotificationChannel(medicationChannel)
+            Log.i("HealthDiaryApp", "Created notification channel: $CHANNEL_MEDICATION")
         }
     }
     
