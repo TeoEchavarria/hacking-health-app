@@ -8,7 +8,8 @@
 #   ./logs.sh -o           # Ver solo logs de OAuth/Google Sign-In
 #   ./logs.sh -s           # Ver solo logs de Sync/OpenWearables
 #   ./logs.sh -w           # Ver logs de OpenWearables credentials
-#   ./logs.sh -e           # Ver solo errores
+#   ./logs.sh -e           # Ver errores y warnings de la app
+#   ./logs.sh -bp          # Ver flujo de Historial BP del Cuidador
 #   ./logs.sh -c           # Limpiar logs y empezar fresh
 #   ./logs.sh -d           # Dump: guardar logs a archivo
 #   ./logs.sh -g           # Ver logs de Google Play Services
@@ -210,8 +211,7 @@ show_help() {
     echo "  -r, --api    Ver logs de API/Retrofit (requests y responses)"
     echo "  -g, --gms    Ver logs de Google Play Services (SignatureVerifier)"
     echo "  -s, --sync   Ver logs de Sync/OpenWearables"
-    echo "  -e, --error  Ver solo errores y excepciones"
-    echo "  -c, --clear  Limpiar buffer de logs"
+    echo "  -e, --error  Ver errores y warnings de la app"  echo "  -bp          Ver flujo completo de Historial BP del Cuidador"    echo "  -c, --clear  Limpiar buffer de logs"
     echo "  -d, --dump   Guardar logs a archivo"
     echo "  -f, --full   Ver TODO el flujo de login (OAuth + OW + API)"
     echo ""
@@ -238,6 +238,11 @@ show_help() {
     echo ""
     echo -e "${YELLOW}Para ver todo el flujo:${NC}"
     echo "  ./logs.sh -f                 # Ver OAuth + OW + API"
+    echo ""
+    echo -e "${YELLOW}Para debugear Historial BP (Cuidador → Paciente):${NC}"
+    echo "  1. ./logs.sh -c              # Limpiar logs"
+    echo "  2. Entra como CUIDADOR y toca 'Historial PA'"
+    echo "  3. ./logs.sh -bp             # Ver todo el flujo BP"
     echo ""
 }
 
@@ -306,10 +311,31 @@ view_sync_logs() {
 }
 
 view_error_logs() {
-    echo -e "${YELLOW}Mostrando errores y excepciones (Ctrl+C para salir)...${NC}"
+    echo -e "${YELLOW}Mostrando errores y warnings de la app (Ctrl+C para salir)...${NC}"
     echo -e "${CYAN}(Excluyendo ruido de Samsung Health SDK)${NC}"
     echo ""
-    adb_cmd logcat "*:E" | grep --line-buffered -iE "(healthdiary|$APP_PACKAGE|Auth|OAuth|OpenWearables|exception|error|fail|crash)" | grep -vE "$EXCLUDE_NOISE"
+    adb_cmd logcat "*:W" | grep --line-buffered -iE \
+        "(AuthViewModel|AuthRepository|OAuthRepository|OAuthRedirectActivity|TokenManager|\
+OpenWearablesRepo|OpenWearablesSDK|SyncManager|SyncRepository|SyncViewModel|\
+PhoneWearableService|PhoneChannelReceiverService|WearableReceiverService|HabitWearableService|\
+SensorRepository|SensorBatchWriterWorker|UploadWorker|UploadScheduler|UploadWatchdog|UploadHealthMonitor|\
+ConnectionStateManager|ConnectionLogManager|\
+HealthDiaryApp|HealthConnectManager|SamsungHealthManager|\
+API_REQUEST|API_RESPONSE|API_ERROR|ApiException|DEVELOPER_ERROR|\
+BPHistoryViewModel|VitalsViewModel|\
+PairingRepository|healthdiary)" | \
+        grep -vE "$EXCLUDE_NOISE"
+}
+
+view_bp_history_logs() {
+    echo -e "${CYAN}══════════════════════════════════════════════════════════════${NC}"
+    echo -e "${GREEN}  Historial BP - Flujo Cuidador → Paciente${NC}"
+    echo -e "${CYAN}══════════════════════════════════════════════════════════════${NC}"
+    echo -e "Monitoreando: BPHistoryViewModel, VitalsViewModel, API caregiver/history/bp"
+    echo -e "${YELLOW}Presiona Ctrl+C para salir...${NC}"
+    echo ""
+    adb_cmd logcat | grep --line-buffered -iE \
+        "(BPHistoryViewModel|VitalsViewModel|API_REQUEST|API_RESPONSE|API_ERROR|caregiver.*history|history.*bp|blood.pressure.*history|isCaregiverView|setPatientId|patientId|getBpHistory|loadFromApi|Sesion.*expirada|permiso.*historial)"
 }
 
 view_filtered_logs() {
@@ -416,6 +442,9 @@ case "${1:-}" in
         ;;
     -hr)
         view_hr_data_logs
+        ;;
+    -bp)
+        view_bp_history_logs
         ;;
     -1)
         SELECTED_DEVICE=1

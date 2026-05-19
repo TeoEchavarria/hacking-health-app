@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
+import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.BloodPressureReadingEntity
 import com.samsung.android.health.sdk.sample.healthdiary.health.classification.BloodPressureClassification
@@ -74,7 +75,9 @@ class BloodPressureHistoryViewModel(application: Application) : AndroidViewModel
     }
 
     private val bloodPressureDao = AppDatabase.getDatabase(application).bloodPressureReadingDao()
-    private val bpApi = RetrofitClient.bloodPressureApiService
+    private val pairingDao = AppDatabase.getDatabase(application).pairingDao()
+    private val caregiverApi = RetrofitClient.caregiverApiService
+    private val appContext = application.applicationContext
 
     private val _uiState = MutableStateFlow(BloodPressureHistoryUiState())
     val uiState: StateFlow<BloodPressureHistoryUiState> = _uiState.asStateFlow()
@@ -92,7 +95,14 @@ class BloodPressureHistoryViewModel(application: Application) : AndroidViewModel
 
     /**
      * Set the patient whose history should be displayed. Use null (default)
-     * to show the current user's own data from the local DB.
+     * to show the current user's own data.
+     *
+     * Special case: when the current user is a caregiver and [patientId]
+     * is null, the ViewModel auto-resolves the first linked patient from
+     * the local pairings DB and shows that patient's history. This means
+     * every entry point to "Historial PA" (Calendar, dashboard chips,
+     * notifications, etc.) just works for caregivers without each caller
+     * having to remember to pass the patient id.
      */
     fun setPatientId(patientId: String?) {
         if (this.patientId == patientId) return
@@ -108,15 +118,81 @@ class BloodPressureHistoryViewModel(application: Application) : AndroidViewModel
     }
 
     /**
-     * Load BP readings: from API if a patient ID is set, otherwise locally.
+     * Load BP readings:
+     *   - explicit patientId set            → fetch via caregiver API
+     *   - local DB has an active caregiver
+     *     pairing (regardless of role pref) → resolve first linked patient + API
+     *   - otherwise                          → local Room DB
+     *
+     * We deliberately do NOT rely solely on `UserRole.getFromPreferences`
+     * because users authenticated through OAuth often skip the local
+     * role-selection screen — yet they still have active caregiver
+     * pairings synced to the local Room DB from the backend. Checking the
+     * pairings table directly is the most reliable "am I a caregiver"
+     * signal we have on the device.
      */
     private fun loadReadings() {
         val pid = patientId
         if (pid != null) {
             loadFromApi(pid)
         } else {
-            loadFromLocalDb()
+            // Resolve in a coroutine because the pairings check is async.
+            viewModelScope.launch { tryResolveCaregiverOrLoadLocal() }
         }
+    }
+
+    private suspend fun tryResolveCaregiverOrLoadLocal() {
+        // 1. The local pairings table is the source of truth for "do I
+        //    monitor any patients on this device?". This works even when
+        //    UserRole pref is unset (OAuth users).
+        val pairings = try {
+            pairingDao.getCaregiverPatients().first()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read caregiver pairings; falling back to local DB", e)
+            emptyList()
+        }
+        val firstPatient = pairings.firstOrNull { !it.patientId.isNullOrBlank() }
+
+        // 2. Either pref says caregiver, or we found a real caregiver pairing.
+        val rolePrefIsCaregiver =
+            UserRole.getFromPreferences(appContext) == UserRole.CAREGIVER
+
+        Log.d(
+            TAG,
+            "Caregiver detection: rolePref=$rolePrefIsCaregiver " +
+                    "activePairings=${pairings.size} " +
+                    "firstPatientId=${firstPatient?.patientId}"
+        )
+
+        if (firstPatient?.patientId != null) {
+            Log.d(
+                TAG,
+                "Auto-resolved patient '${firstPatient.patientName}' " +
+                        "(${firstPatient.patientId}) for caregiver view"
+            )
+            patientId = firstPatient.patientId
+            _uiState.value = _uiState.value.copy(
+                isCaregiverView = true,
+                patientName = firstPatient.patientName,
+            )
+            loadFromApi(firstPatient.patientId)
+            return
+        }
+
+        if (rolePrefIsCaregiver) {
+            // Caregiver per pref but no pairings synced yet.
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                isRefreshing = false,
+                error = "Aún no tienes pacientes vinculados",
+                isCaregiverView = true,
+            )
+            Log.w(TAG, "Caregiver per pref has no active pairings yet")
+            return
+        }
+
+        // 3. Genuine patient self-view.
+        loadFromLocalDb()
     }
 
     private fun loadFromLocalDb() {
@@ -180,30 +256,52 @@ class BloodPressureHistoryViewModel(application: Application) : AndroidViewModel
                 return@launch
             }
             try {
-                val response = bpApi.getPatientBloodPressureReadings(
-                    token = "Bearer $token",
+                val httpResponse = caregiverApi.getBpHistory(
+                    authorization = "Bearer $token",
                     patientId = pid,
-                    days = DEFAULT_DAYS,
-                    limit = 500
+                    limit = 100,
                 )
-
-                val readings = response.readings.map { item ->
-                    val classification = BloodPressureClassification.classifyBloodPressure(
-                        item.systolic, item.diastolic
+                if (!httpResponse.isSuccessful) {
+                    val msg = when (httpResponse.code()) {
+                        401 -> "Sesión expirada"
+                        403 -> "No tienes permiso para ver el historial de este paciente"
+                        404 -> "Paciente no encontrado"
+                        else -> "Error ${httpResponse.code()} al cargar el historial"
+                    }
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = msg,
                     )
-                    val ts = parseTimestamp(item.timestamp)
+                    return@launch
+                }
+                val response = httpResponse.body()
+                if (response == null) {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = "Respuesta vacía del servidor",
+                    )
+                    return@launch
+                }
+
+                val readings = response.readings.mapNotNull { item ->
+                    val sys = item.systolic ?: return@mapNotNull null
+                    val dia = item.diastolic ?: return@mapNotNull null
+                    val classification = BloodPressureClassification.classifyBloodPressure(sys, dia)
+                    val ts = parseTimestamp(item.timestamp ?: "")
                     BPHistoryReading(
-                        id = item.id,
-                        systolic = item.systolic,
-                        diastolic = item.diastolic,
+                        id = item.id ?: "${ts}_${sys}_${dia}",
+                        systolic = sys,
+                        diastolic = dia,
                         pulse = item.pulse,
                         timestamp = ts,
                         formattedTime = timeFormat.format(Date(ts)),
                         formattedDate = dateFormat.format(Date(ts)),
-                        classification = classification.stage,
+                        classification = item.stage ?: classification.stage,
                         classificationLabel = classification.label,
-                        severity = classification.severity,
-                        isCrisis = item.crisisFlag
+                        severity = item.severity ?: classification.severity,
+                        isCrisis = item.crisisFlag,
                     )
                 }
 
@@ -214,9 +312,9 @@ class BloodPressureHistoryViewModel(application: Application) : AndroidViewModel
                     isRefreshing = false,
                     readings = readings,
                     trendData = trend,
-                    patientName = response.patientName,
+                    patientName = response.patient.name,
                     isCaregiverView = true,
-                    error = null
+                    error = null,
                 )
                 Log.d(TAG, "Loaded ${readings.size} caregiver BP readings for patient $pid")
             } catch (e: Exception) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,13 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.widget.Toast
 import com.samsung.android.health.sdk.sample.healthdiary.components.SandboxLoader
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
+import com.samsung.android.health.sdk.sample.healthdiary.utils.BpHistoryPdfExporter
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BloodPressureHistoryViewModel
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BPHistoryReading
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BPTrendData
@@ -46,6 +50,8 @@ fun BloodPressureHistoryScreen(
     LaunchedEffect(patientId) {
         viewModel.setPatientId(patientId)
     }
+
+    val context = LocalContext.current
 
     // Pagination: start by showing the 5 most-recent readings and let the
     // user expand the list in batches.
@@ -75,6 +81,37 @@ fun BloodPressureHistoryScreen(
                     }
                 },
                 actions = {
+                    // Download as PDF — disabled while no data.
+                    val canExport = uiState.readings.isNotEmpty() && !uiState.isLoading
+                    IconButton(
+                        onClick = {
+                            try {
+                                val result = BpHistoryPdfExporter.exportAndShare(
+                                    context = context,
+                                    readings = uiState.readings,
+                                    patientName = uiState.patientName,
+                                )
+                                Toast.makeText(
+                                    context,
+                                    "PDF guardado: ${result.displayName}",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            } catch (e: Exception) {
+                                Toast.makeText(
+                                    context,
+                                    "No se pudo generar el PDF: ${e.message}",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                        },
+                        enabled = canExport,
+                    ) {
+                        Icon(
+                            Icons.Default.Download,
+                            contentDescription = "Descargar PDF",
+                            tint = if (canExport) SandboxPrimary else SandboxSecondary,
+                        )
+                    }
                     IconButton(
                         onClick = { viewModel.refresh() },
                         enabled = !uiState.isRefreshing
