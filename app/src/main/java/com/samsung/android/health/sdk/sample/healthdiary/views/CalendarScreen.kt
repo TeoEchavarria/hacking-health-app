@@ -188,6 +188,9 @@ fun CalendarScreen(
             onUntakeSlot = { medicationId, scheduledTime ->
                 calendarViewModel.untakeMedication(medicationId, scheduledTime)
             },
+            // signature: (medicationId, scheduledTime?) — scheduledTime can be null
+            // for legacy takes that were saved before per-slot tracking existed.
+            
             onRefresh = { calendarViewModel.loadMedications() },
             onAddMedication = onNavigateToAddMedication,
             onEditMedication = onNavigateToEditMedication,
@@ -333,7 +336,7 @@ private fun MedicationsSectionReal(
     error: String?,
     isEditable: Boolean = true,
     onTakeSlot: (medicationId: String, scheduledTime: String) -> Unit,
-    onUntakeSlot: (medicationId: String, scheduledTime: String) -> Unit,
+    onUntakeSlot: (medicationId: String, scheduledTime: String?) -> Unit,
     onRefresh: () -> Unit,
     onAddMedication: () -> Unit = {},
     onEditMedication: (String) -> Unit = {},
@@ -538,7 +541,10 @@ private fun MedicationsSectionReal(
                                 isTaken = true,
                                 isEditable = isEditable,
                                 onMarkAsTaken = {
-                                    onUntakeSlot(med.id, slot.scheduledTime)
+                                    // Use the take's stored scheduledTime; for legacy
+                                    // takes (null) we let the backend fall back to
+                                    // "delete most recent take of the day".
+                                    onUntakeSlot(med.id, slot.take?.scheduledTime)
                                 },
                                 onEdit = { onEditMedication(med.id) },
                                 onDelete = { onDeleteMedication(med.id) }

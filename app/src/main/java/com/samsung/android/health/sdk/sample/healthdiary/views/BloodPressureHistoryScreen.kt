@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,12 @@ fun BloodPressureHistoryScreen(
     LaunchedEffect(patientId) {
         viewModel.setPatientId(patientId)
     }
+
+    // Pagination: start by showing the 5 most-recent readings and let the
+    // user expand the list in batches.
+    val initialVisible = 5
+    val pageStep = 10
+    var visibleCount by rememberSaveable(patientId) { mutableStateOf(initialVisible) }
 
     val titleText = when {
         uiState.isCaregiverView && !uiState.patientName.isNullOrBlank() ->
@@ -159,7 +166,7 @@ fun BloodPressureHistoryScreen(
                     // Section Header
                     item {
                         Text(
-                            text = "HISTORIAL DE MEDICIONES",
+                            text = "HISTORIAL DE MEDICIONES (${uiState.readings.size})",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = SandboxSecondary,
@@ -168,9 +175,53 @@ fun BloodPressureHistoryScreen(
                         )
                     }
 
-                    // Readings List
-                    items(uiState.readings, key = { it.id }) { reading ->
+                    // Readings list — paginated: show only the most recent
+                    // `visibleCount` readings, with a "Ver más / Ver menos"
+                    // toggle below.
+                    val visibleReadings = uiState.readings.take(visibleCount)
+                    items(visibleReadings, key = { it.id }) { reading ->
                         BPReadingCard(reading = reading)
+                    }
+
+                    val hasMore = uiState.readings.size > visibleCount
+                    val canCollapse = visibleCount > initialVisible
+                    if (hasMore || canCollapse) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                if (hasMore) {
+                                    val remaining = uiState.readings.size - visibleCount
+                                    val nextBatch = minOf(pageStep, remaining)
+                                    TextButton(
+                                        onClick = {
+                                            visibleCount = minOf(
+                                                visibleCount + pageStep,
+                                                uiState.readings.size
+                                            )
+                                        }
+                                    ) {
+                                        Text(
+                                            text = "Ver $nextBatch más",
+                                            color = SandboxPrimary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                                if (canCollapse) {
+                                    TextButton(onClick = { visibleCount = initialVisible }) {
+                                        Text(
+                                            text = "Ver menos",
+                                            color = SandboxSecondary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                     
                     // Bottom spacing
