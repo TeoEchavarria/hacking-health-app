@@ -59,16 +59,16 @@ data class BiometricEventResponse(
     val caregiverId: String?,
     
     @SerializedName("type")
-    val type: BiometricEventType,
+    val type: BiometricEventType?,
     
     @SerializedName("severity")
-    val severity: EventSeverity,
+    val severity: EventSeverity?,
     
     @SerializedName("payload")
     val payload: Map<String, Any>?,
     
     @SerializedName("message")
-    val message: String,
+    val message: String?,
     
     @SerializedName("read_by_patient")
     val readByPatient: Boolean,
@@ -145,9 +145,9 @@ data class BiometricEvent(
                 id = response.id,
                 patientId = response.patientId,
                 caregiverId = response.caregiverId,
-                type = response.type,
-                severity = response.severity,
-                message = response.message,
+                type = response.type ?: BiometricEventType.MANUAL_ALERT,
+                severity = response.severity ?: EventSeverity.INFO,
+                message = response.message ?: "",
                 payload = response.payload,
                 recordedAt = response.recordedAt,
                 isRead = if (viewerIsCaregiver) response.readByCaregiver else response.readByPatient,

@@ -105,7 +105,14 @@ class BiometricEventRepository(private val context: Context) {
         response: BiometricEventsResponse,
         viewerIsCaregiver: Boolean
     ): List<BiometricEvent> {
-        return response.events.map { BiometricEvent.fromResponse(it, viewerIsCaregiver) }
+        return response.events.mapNotNull { event ->
+            try {
+                BiometricEvent.fromResponse(event, viewerIsCaregiver)
+            } catch (e: Exception) {
+                Log.e(TAG, "Skipping malformed biometric event id=${event.id}: ${e.message}")
+                null
+            }
+        }
     }
     
     // =====================
