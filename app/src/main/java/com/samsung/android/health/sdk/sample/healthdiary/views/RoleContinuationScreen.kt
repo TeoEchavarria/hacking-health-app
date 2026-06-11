@@ -44,7 +44,8 @@ data class ExistingLink(
 fun RoleContinuationScreen(
     existingLink: ExistingLink,
     onContinueWithRole: (UserRole) -> Unit,
-    onChooseNewRole: () -> Unit
+    onChooseNewRole: () -> Unit,
+    showChangeRole: Boolean = true
 ) {
     Box(
         modifier = Modifier
@@ -80,11 +81,13 @@ fun RoleContinuationScreen(
             )
             
             Spacer(modifier = Modifier.weight(1f))
-            
-            // Change Role Option
-            ChangeRoleSection(onChooseNewRole = onChooseNewRole)
-            
-            Spacer(modifier = Modifier.height(32.dp))
+
+            // Change Role Option — hidden when the role is fixed by the build
+            // flavor (separate caregiver/patient apps can't switch roles).
+            if (showChangeRole) {
+                ChangeRoleSection(onChooseNewRole = onChooseNewRole)
+                Spacer(modifier = Modifier.height(32.dp))
+            }
         }
     }
 }

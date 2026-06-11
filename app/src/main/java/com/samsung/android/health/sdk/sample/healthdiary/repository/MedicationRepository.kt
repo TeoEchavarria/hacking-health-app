@@ -9,6 +9,10 @@ import com.samsung.android.health.sdk.sample.healthdiary.utils.AuthEventBus
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
 
 /**
  * Repository for managing medications and medication takes.
@@ -335,6 +339,36 @@ class MedicationRepository(private val context: Context) {
             }
         } catch (e: Exception) {
             handleException(e, "registrar tomas en batch")
+        }
+    }
+
+    /**
+     * Interpretar un audio de confirmación de tomas por voz (sub-flujo B).
+     *
+     * Sube el audio a POST /medications/parse-take-voice. Devuelve la franja
+     * interpretada y los medicamentos pendientes para confirmar. NO registra
+     * tomas (eso lo hace luego [takeMedicationBatch] con lo confirmado).
+     */
+    suspend fun parseTakeVoice(audioFile: File): Result<VoiceTakeIntentResponse> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+            val requestBody = audioFile.asRequestBody("audio/mp4".toMediaType())
+            val audioPart = MultipartBody.Part.createFormData("audio", audioFile.name, requestBody)
+            val response = apiService.parseTakeVoice(
+                authorization = "Bearer $token",
+                audio = audioPart
+            )
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                handleError(response.code(), response.errorBody()?.string())
+            }
+        } catch (e: Exception) {
+            handleException(e, "interpretar audio de tomas")
         }
     }
 

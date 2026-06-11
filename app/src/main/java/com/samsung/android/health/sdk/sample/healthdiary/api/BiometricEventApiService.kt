@@ -2,6 +2,8 @@ package com.samsung.android.health.sdk.sample.healthdiary.api
 
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricEventsResponse
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricEventsUnreadCountResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.ManualAlertRequest
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.ManualAlertResponse
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -41,4 +43,16 @@ interface BiometricEventApiService {
     suspend fun getUnreadCount(
         @Header("Authorization") authorization: String
     ): Response<BiometricEventsUnreadCountResponse>
+
+    /**
+     * Create a manual/emergency alert (the patient "Urgencia" button).
+     *
+     * The backend registers a MANUAL_ALERT event and notifies the paired
+     * caregiver via push automatically.
+     */
+    @POST("/events/manual-alert")
+    suspend fun createManualAlert(
+        @Header("Authorization") authorization: String,
+        @Body request: ManualAlertRequest
+    ): Response<ManualAlertResponse>
 }

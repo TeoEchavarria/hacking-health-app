@@ -22,11 +22,8 @@ sealed class Screen(val route: String) {
     object Home : Screen("home")
     object Profile : Screen("profile")
     object Logs : Screen("logs")
-    object TxAgent : Screen("txagent")
     object Settings : Screen("settings")
     object WatchOnboarding : Screen("watch_onboarding")
-    object Training : Screen("training")
-    object Habits : Screen("habits")
     object HeartRateHistory : Screen("heart_rate_history")
     object StepsHistory : Screen("steps_history")
     object SleepHistory : Screen("sleep_history")
@@ -40,15 +37,8 @@ sealed class Screen(val route: String) {
     data class EditMedication(val medicationId: String) : Screen("edit_medication/$medicationId") {
         companion object { const val ROUTE = "edit_medication/{medicationId}" }
     }
-    data class WorkoutPlayer(val routineId: String? = null, val sessionId: String? = null) : Screen("workout_player?routineId=$routineId&sessionId=$sessionId")
-    data class RoutineEditor(val routineId: String? = null) : Screen("routine_editor/${routineId ?: "new"}")
-    data class HabitEditor(val habitId: String? = null) : Screen("habit_editor/${habitId ?: "new"}")
     object SandboxGallery : Screen("sandbox_gallery")
-    object DailyChallenge : Screen("daily_challenge")
     object SharedMap : Screen("shared_map")
-    object NumbersChallenge : Screen("numbers_challenge")
-    object WordsChallenge : Screen("words_challenge")
-    object DrawingChallenge : Screen("drawing_challenge")
 }
 
 @Composable
@@ -64,15 +54,6 @@ fun NavGraph() {
     }
     LaunchedEffect(Unit) {
         activity?.intent?.let { intent ->
-            if (intent.getBooleanExtra("open_training", false)) {
-                // If a specific routine ID is provided, navigate directly to player
-                val routineId = intent.getStringExtra("open_routine_id")
-                if (!routineId.isNullOrBlank()) {
-                    navController.navigate("workout_player?routineId=$routineId")
-                } else {
-                    navController.navigate(Screen.Training.route)
-                }
-            }
             if (intent.getBooleanExtra("open_bp_history", false)) {
                 // If a patient_id is attached (caregiver notification), open
                 // that patient's history. Otherwise default to the user's own.
@@ -106,8 +87,6 @@ fun NavGraph() {
             MainScaffold(
                 onNavigateToSettings = { navController.navigate(Screen.WatchOnboarding.route) },
                 onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
-                onNavigateToTraining = { navController.navigate(Screen.Training.route) },
-                onNavigateToHabits = { navController.navigate(Screen.Habits.route) },
                 onNavigateToHeartRateHistory = { navController.navigate(Screen.HeartRateHistory.route) },
                 onNavigateToBPHistory = { patientId ->
                     if (patientId.isNullOrBlank()) {
@@ -122,7 +101,8 @@ fun NavGraph() {
                 onNavigateToEditMedication = { medicationId ->
                     navController.navigate(Screen.EditMedication(medicationId).route)
                 },
-                onNavigateToDailyChallenge = { navController.navigate(Screen.DailyChallenge.route) },
+                // "Reto Diario" hidden per product decision (cognitive games removed).
+                // onNavigateToDailyChallenge = { navController.navigate(Screen.DailyChallenge.route) },
                 onNavigateToSharedMap = { navController.navigate(Screen.SharedMap.route) },
                 onLogout = {
                     // Navigate to LoginActivity and clear task stack
@@ -157,12 +137,6 @@ fun NavGraph() {
             )
         }
         
-        composable(Screen.TxAgent.route) {
-            TxAgentScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
         composable(Screen.Settings.route) {
             SettingsScreen(
                 onNavigateBack = { navController.popBackStack() }
@@ -221,23 +195,6 @@ fun NavGraph() {
             )
         }
 
-        composable(Screen.Training.route) {
-            TrainingSessionScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToPlayer = { sessionId ->
-                    navController.navigate("workout_player?sessionId=$sessionId")
-                }
-            )
-        }
-        composable(Screen.Habits.route) {
-            HabitListScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToEditor = { habitId ->
-                    navController.navigate(Screen.HabitEditor(habitId).route)
-                }
-            )
-        }
-        
         // Add Medication Screen
         composable(Screen.AddMedication.route) {
             AddMedicationScreen(
@@ -275,51 +232,6 @@ fun NavGraph() {
             )
         }
         
-        composable("habit_editor/{habitId}") { backStackEntry ->
-            val hid = backStackEntry.arguments?.getString("habitId")
-            HabitEditorScreen(
-                habitId = if (hid == "new") null else hid,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-        composable(
-            route = "workout_player?routineId={routineId}&sessionId={sessionId}",
-            arguments = listOf(
-                navArgument("routineId") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument("sessionId") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                }
-            )
-        ) { backStackEntry ->
-            val rid = backStackEntry.arguments?.getString("routineId")
-            val sid = backStackEntry.arguments?.getString("sessionId")
-            val context = LocalContext.current
-            WorkoutPlayerScreen(
-                routineId = rid,
-                sessionId = sid,
-                onNavigateBack = { navController.popBackStack() },
-                onFinishSession = {
-                    com.samsung.android.health.sdk.sample.healthdiary.training.TrainingStateManager(context).apply {
-                        setActiveBlock(null)
-                        setActiveWorkoutSession(null)
-                    }
-                }
-            )
-        }
-        composable("routine_editor/{routineId}") { backStackEntry ->
-            val rid = backStackEntry.arguments?.getString("routineId")
-            RoutineEditorScreen(
-                routineId = if (rid == "new") null else rid,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-        
         // Sandbox Gallery - Debug only (route always registered for navigation stability)
         composable(Screen.SandboxGallery.route) {
             if (com.samsung.android.health.sdk.sample.healthdiary.BuildConfig.DEBUG) {
@@ -334,37 +246,9 @@ fun NavGraph() {
             }
         }
         
-        // Daily Challenge Screens
-        composable(Screen.DailyChallenge.route) {
-            DailyChallengeScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToNumbers = { navController.navigate(Screen.NumbersChallenge.route) },
-                onNavigateToWords = { navController.navigate(Screen.WordsChallenge.route) },
-                onNavigateToDrawing = { navController.navigate(Screen.DrawingChallenge.route) }
-            )
-        }
-        
         // Shared Map Screen
         composable(Screen.SharedMap.route) {
             SharedMapScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-        
-        composable(Screen.NumbersChallenge.route) {
-            com.samsung.android.health.sdk.sample.healthdiary.views.challenges.NumbersChallengeScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-        
-        composable(Screen.WordsChallenge.route) {
-            com.samsung.android.health.sdk.sample.healthdiary.views.challenges.WordsChallengeScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-        
-        composable(Screen.DrawingChallenge.route) {
-            com.samsung.android.health.sdk.sample.healthdiary.views.challenges.DrawingChallengeScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

@@ -9,15 +9,10 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.dao.*
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.entity.*
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.BlockEntity
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.RoutineDao
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.RoutineEntity
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.WorkoutSessionDao
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.WorkoutSessionEntity
 
 /**
- * Main Room database for the Health Diary application
- * Version 14: Added PairingEntity for caregiver-patient linking feature
+ * Main Room database for the Health Diary application.
+ * Version 17: v1 scope cleanup — removed the workout/routine/habit tables.
  */
 @Database(
     entities = [
@@ -25,13 +20,6 @@ import com.samsung.android.health.sdk.sample.healthdiary.workout.data.WorkoutSes
         SensorBatchEntity::class,
         UploadLogEntity::class,
         MedicalDocumentEntity::class,
-        TxAgentQueryEntity::class,
-        TxAgentResponseEntity::class,
-        RoutineEntity::class,
-        BlockEntity::class,
-        WorkoutSessionEntity::class,
-        HabitEntity::class,
-        HabitReminderTimeEntity::class,
         WatchStepsEntity::class,
         WatchHeartRateEntity::class,
         WatchSleepEntity::class,
@@ -41,7 +29,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.workout.data.WorkoutSes
         PairingEntity::class,
         BloodPressureReadingEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -52,12 +40,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sensorBatchDao(): SensorBatchDao
     abstract fun uploadLogDao(): UploadLogDao
     abstract fun medicalDocumentDao(): MedicalDocumentDao
-    abstract fun txAgentQueryDao(): TxAgentQueryDao
-    abstract fun txAgentResponseDao(): TxAgentResponseDao
-    abstract fun routineDao(): RoutineDao
-    abstract fun workoutSessionDao(): WorkoutSessionDao
-    abstract fun habitDao(): HabitDao
-    abstract fun habitReminderTimeDao(): HabitReminderTimeDao
     abstract fun watchHealthDao(): WatchHealthDao
     abstract fun pairedDeviceDao(): PairedDeviceDao
     abstract fun locationDao(): LocationDao
@@ -551,6 +533,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migration 16 → 17: v1 scope cleanup. Drops the fitness/habit tables
+         * (workout sessions, blocks, routines, habits, habit reminders) and the
+         * txagent client tables that were removed from the product. Child tables
+         * are dropped before their parents. Tables kept by the product
+         * (blood_pressure_readings, pairings, watch_*, medical_documents, etc.)
+         * are left untouched.
+         */
+        private val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("DROP TABLE IF EXISTS workout_sessions")
+                database.execSQL("DROP TABLE IF EXISTS blocks")
+                database.execSQL("DROP TABLE IF EXISTS routines")
+                database.execSQL("DROP TABLE IF EXISTS habit_reminder_times")
+                database.execSQL("DROP TABLE IF EXISTS habits")
+                // txagent client removed in v1 (medical_documents kept for the flagged docs feature)
+                database.execSQL("DROP TABLE IF EXISTS txagent_responses")
+                database.execSQL("DROP TABLE IF EXISTS txagent_queries")
+            }
+        }
+
+        /**
+         * All migrations in order. Shared by both the legacy [getDatabase] builder
+         * and the Hilt DatabaseModule so neither path can destructively wipe data
+         * on a version bump.
+         */
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
+            MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
+            MIGRATION_15_16, MIGRATION_16_17
+        )
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -558,7 +573,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "health_diary_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+                    .addMigrations(*ALL_MIGRATIONS)
                     .fallbackToDestructiveMigration() // Only for development
                     .build()
                 INSTANCE = instance

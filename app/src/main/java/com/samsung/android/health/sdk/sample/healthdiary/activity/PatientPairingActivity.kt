@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxTheme
 import com.samsung.android.health.sdk.sample.healthdiary.views.PatientPairingScreen
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.ui.WatchOnboardingActivity
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Activity for patient pairing flow.
@@ -19,6 +20,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.wearable.ui.WatchOnboar
  * Polls backend every 3 seconds to detect when caregiver uses the code.
  * On success, navigates to main health dashboard.
  */
+@AndroidEntryPoint
 class PatientPairingActivity : ComponentActivity() {
     
     companion object {
@@ -59,11 +61,14 @@ class PatientPairingActivity : ComponentActivity() {
     private fun handlePairingSuccess(pairingId: String, caregiverId: String, caregiverName: String) {
         // TODO: Save pairing info to local preferences if needed
         
-        // Navigate to watch onboarding (patient needs to connect Galaxy Watch)
-        val intent = Intent(this, WatchOnboardingActivity::class.java).apply {
+        // Navigate to watch onboarding (patient needs to connect Galaxy Watch).
+        // In v1 (FEATURE_WEARABLE off) skip the watch screen and go straight to Home.
+        val onboardingTarget = if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_WEARABLE)
+            WatchOnboardingActivity::class.java else HealthMainActivity::class.java
+        val intent = Intent(this, onboardingTarget).apply {
             // Clear back stack
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            
+
             // Pass caregiver info
             putExtra("PAIRED_CAREGIVER_ID", caregiverId)
             putExtra("PAIRED_CAREGIVER_NAME", caregiverName)
@@ -78,7 +83,10 @@ class PatientPairingActivity : ComponentActivity() {
      * Navigate to watch onboarding without pairing (testing mode).
      */
     private fun navigateToWatchOnboarding() {
-        val intent = Intent(this, WatchOnboardingActivity::class.java).apply {
+        // v1 (FEATURE_WEARABLE off): no watch onboarding → go straight to Home.
+        val target = if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_WEARABLE)
+            WatchOnboardingActivity::class.java else HealthMainActivity::class.java
+        val intent = Intent(this, target).apply {
             // Clear back stack
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }

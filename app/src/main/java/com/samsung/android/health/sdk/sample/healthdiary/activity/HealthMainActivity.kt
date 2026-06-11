@@ -14,6 +14,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.databinding.DataBindingUtil
@@ -24,16 +25,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import android.view.LayoutInflater
 import com.samsung.android.health.sdk.sample.healthdiary.R
 import com.samsung.android.health.sdk.sample.healthdiary.config.ConfigInitializer
-import com.samsung.android.health.sdk.sample.healthdiary.databinding.HealthMainBinding
-import com.samsung.android.health.sdk.sample.healthdiary.databinding.ItemHealthMetricCardBinding
-import com.samsung.android.health.sdk.sample.healthdiary.entries.HealthMetricCardUiState
 import com.samsung.android.health.sdk.sample.healthdiary.utils.AppConstants
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
 import com.samsung.android.health.sdk.sample.healthdiary.utils.SessionInitializer
 import com.samsung.android.health.sdk.sample.healthdiary.utils.resolveException
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showErrorToast
 import com.samsung.android.health.sdk.sample.healthdiary.utils.showToast
-import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthMainViewModel
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthViewModelFactory
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.OpenWearablesViewModel
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.SyncViewModel
@@ -64,7 +61,6 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class HealthMainActivity : AppCompatActivity() {
 
-    private val healthMainViewModel: HealthMainViewModel by viewModels()
     private lateinit var syncViewModel: SyncViewModel
     private val openWearablesViewModel: OpenWearablesViewModel by viewModels()
     private val debugGson = Gson()
@@ -221,19 +217,13 @@ class HealthMainActivity : AppCompatActivity() {
             throw e
         }
         
-        // Initialize training reminder scheduler
-        try {
-            com.samsung.android.health.sdk.sample.healthdiary.training.TrainingReminderScheduler(applicationContext).scheduleAllReminders()
-            Log.d("HealthMainActivity", "Training reminders scheduled")
-            // #region agent log
-            debugLog("H4", "Training reminders scheduled")
-            // #endregion
-        } catch (e: Exception) {
-            // Do not crash the app if scheduling fails (e.g., missing exact alarm permission).
-            debugLog("H4", "Training reminders scheduling failed", mapOf("error" to e.javaClass.simpleName))
-            showToast(this, getString(R.string.training_reminder_permission_required))
-        }
+        // (Training reminder scheduler removed in v1 — fitness/training feature deleted.)
 
+        // Wearable (Wear OS) services — gated behind FEATURE_WEARABLE. v1 has no
+        // watch emitting, so we skip the persistent watch service and the
+        // connection monitor. Flip the flag in config/FeatureFlags.kt to re-enable;
+        // the manifest-declared wearable services stay in place but inert.
+        if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_WEARABLE) {
         // Start PhoneWearableService for persistent watch communication
         try {
             val serviceIntent = Intent(this, com.samsung.android.health.sdk.sample.healthdiary.wearable.PhoneWearableService::class.java)
@@ -263,6 +253,7 @@ class HealthMainActivity : AppCompatActivity() {
             // Non-fatal: app can still function without real-time monitoring
             Log.w("HealthMainActivity", "DeviceConnectionMonitor initialization failed", e)
         }
+        } // end FEATURE_WEARABLE gate
         
         // Log app startup to TelemetryLogger
         val sdf = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
@@ -281,14 +272,23 @@ class HealthMainActivity : AppCompatActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = Color.White
                     ) {
-                        NavGraph()
-                        
-                        // Update Dialog
-                        val updateViewModel: UpdateViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-                        UpdateDialog(
-                            viewModel = updateViewModel,
-                            onDismiss = { /* Dialog handles dismiss internally or we can do something here */ }
-                        )
+                        // Role-based UI fork: patients (adultos mayores) get the
+                        // simplified voice-first screen; caregivers (and unknown
+                        // role) get the full caregiver UI. Computed once per
+                        // activity creation — role changes restart this activity.
+                        val isPatient = remember { isPatientRole() }
+                        if (isPatient) {
+                            com.samsung.android.health.sdk.sample.healthdiary.views.patient.PatientApp()
+                        } else {
+                            NavGraph()
+
+                            // Update Dialog (caregiver UI only)
+                            val updateViewModel: UpdateViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+                            UpdateDialog(
+                                viewModel = updateViewModel,
+                                onDismiss = { /* Dialog handles dismiss internally or we can do something here */ }
+                            )
+                        }
                     }
                 }
             }
@@ -302,22 +302,37 @@ class HealthMainActivity : AppCompatActivity() {
             throw e
         }
 
-        /** Show toast on exception occurrence **/
-
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                healthMainViewModel.exceptionResponse.collect { exception ->
-                    if(exception.message != "Default"){
-                        showErrorToast(this@HealthMainActivity, exception)
-                        resolveException(exception, this@HealthMainActivity)
-                    }
-                }
-            }
-        }
-
-        collectResponse()
         observeSyncState()
         requestRuntimePermissions()
+    }
+
+    /**
+     * Decide which UI to show after login.
+     *
+     * Patients (adultos mayores) get the simplified voice-first screen
+     * ([com.samsung.android.health.sdk.sample.healthdiary.views.patient.PatientApp]);
+     * caregivers — and any unknown/none role — get the full caregiver UI
+     * ([com.samsung.android.health.sdk.sample.healthdiary.views.NavGraph]).
+     *
+     * Primary source is the backend-derived role cached by [SessionInitializer]
+     * (from GET /pairing/me). It falls back to the locally selected role when
+     * the backend role isn't known yet (e.g. right after first role selection,
+     * before relationships finish loading).
+     */
+    private fun isPatientRole(): Boolean {
+        // A dedicated build flavor can hard-lock the role (separate
+        // caregiver/patient APKs). "auto" defers to the backend-derived role.
+        when (BuildConfig.APP_ROLE) {
+            "patient" -> return true
+            "caregiver" -> return false
+        }
+        return when (SessionInitializer.getUserRole()) {
+            "patient" -> true
+            "caregiver" -> false
+            else -> com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
+                .getFromPreferences(this) ==
+                com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole.PATIENT
+        }
     }
 
     /**
@@ -333,13 +348,17 @@ class HealthMainActivity : AppCompatActivity() {
                 permissionsNeeded.add(android.Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        if (checkSelfPermission(android.Manifest.permission.BODY_SENSORS) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            permissionsNeeded.add(android.Manifest.permission.BODY_SENSORS)
-        }
-        if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            permissionsNeeded.add(android.Manifest.permission.ACTIVITY_RECOGNITION)
+        // Health-sensor permissions are only relevant to the patient (who wears
+        // the watch / shares health data). The caregiver build never asks for them.
+        if (BuildConfig.APP_ROLE != "caregiver") {
+            if (checkSelfPermission(android.Manifest.permission.BODY_SENSORS) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                permissionsNeeded.add(android.Manifest.permission.BODY_SENSORS)
+            }
+            if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                permissionsNeeded.add(android.Manifest.permission.ACTIVITY_RECOGNITION)
+            }
         }
 
         if (permissionsNeeded.isNotEmpty()) {
@@ -377,54 +396,26 @@ class HealthMainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        healthMainViewModel.refreshMetricCards()
-        
-        // OpenWearables SDK lifecycle
-        openWearablesViewModel.setActivity(this)
-        openWearablesViewModel.onForeground()
+
+        // OpenWearables (Health Connect) lifecycle — patient only. The caregiver
+        // never connects health data, so we don't drive the SDK (which is what
+        // prompts for Health Connect permissions).
+        if (BuildConfig.APP_ROLE != "caregiver") {
+            openWearablesViewModel.setActivity(this)
+            openWearablesViewModel.onForeground()
+        }
     }
 
     override fun onStop() {
         super.onStop()
-        healthMainViewModel.setDefaultValueToExceptionResponse()
-        
-        // OpenWearables SDK lifecycle
-        openWearablesViewModel.onBackground()
-        openWearablesViewModel.setActivity(null)
+
+        // OpenWearables (Health Connect) lifecycle — patient only (see onResume).
+        if (BuildConfig.APP_ROLE != "caregiver") {
+            openWearablesViewModel.onBackground()
+            openWearablesViewModel.setActivity(null)
+        }
     }
 
-    private fun launchRespectiveActivity(activityId: Int) {
-        val intent = when (activityId) {
-            AppConstants.NUTRITION_ACTIVITY -> Intent(this, NutritionActivity::class.java)
-            AppConstants.STEP_ACTIVITY -> Intent(this, StepActivity::class.java)
-            AppConstants.HEART_RATE_ACTIVITY -> Intent(this, HeartRateActivity::class.java)
-            AppConstants.SLEEP_ACTIVITY -> Intent(this, SleepActivity::class.java)
-            AppConstants.EXERCISE_ACTIVITY -> Intent(this, ExerciseActivity::class.java)
-            AppConstants.EXERCISE_LOCATION_ACTIVITY -> Intent(this, ExerciseLocationActivity::class.java)
-            AppConstants.SKIN_TEMPERATURE_ACTIVITY -> Intent(this, SkinTemperatureActivity::class.java)
-            AppConstants.BLOOD_OXYGEN_ACTIVITY -> Intent(this, BloodOxygenActivity::class.java)
-            AppConstants.ACTIVITY_SUMMARY_ACTIVITY -> Intent(this, ActivitySummaryActivity::class.java)
-            AppConstants.FLOORS_CLIMBED_ACTIVITY -> Intent(this, FloorsClimbedActivity::class.java)
-            AppConstants.BLOOD_GLUCOSE_ACTIVITY -> Intent(this, BloodGlucoseActivity::class.java)
-            AppConstants.BLOOD_PRESSURE_ACTIVITY -> Intent(this, BloodPressureActivity::class.java)
-            AppConstants.BODY_COMPOSITION_ACTIVITY -> Intent(this, BodyCompositionActivity::class.java)
-            AppConstants.SLEEP_GOAL_ACTIVITY -> Intent(this, SleepGoalActivity::class.java)
-            AppConstants.STEPS_GOAL_ACTIVITY -> Intent(this, StepsGoalActivity::class.java)
-            AppConstants.ACTIVE_CALORIES_GOAL_ACTIVITY -> Intent(this, ActiveCaloriesGoalActivity::class.java)
-            AppConstants.ACTIVE_TIME_GOAL_ACTIVITY -> Intent(this, ActiveTimeGoalActivity::class.java)
-            AppConstants.WATER_INTAKE_ACTIVITY -> Intent(this, WaterIntakeActivity::class.java)
-            AppConstants.WATER_INTAKE_GOAL_ACTIVITY -> Intent(this, WaterIntakeGoalActivity::class.java)
-            AppConstants.NUTRITION_GOAL_ACTIVITY -> Intent(this, NutritionGoalActivity::class.java)
-            AppConstants.ENERGY_SCORE_ACTIVITY -> Intent(this, EnergyScoreActivity::class.java)
-            AppConstants.USER_PROFILE_ACTIVITY -> Intent(this, UserProfileActivity::class.java)
-            AppConstants.BODY_TEMPERATURE_ACTIVITY -> Intent(this, BodyTemperatureActivity::class.java)
-            else -> null
-        }
-        if (intent != null) {
-            startActivity(intent)
-        }
-    }
-    
     private fun showSyncDialog() {
         val options = arrayOf(
             getString(R.string.sync_all),
@@ -479,19 +470,4 @@ class HealthMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun collectResponse() {
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                /**  Handle response of permission request */
-                healthMainViewModel.permissionResponse.collect { result ->
-                    if (result.first == AppConstants.SUCCESS) {
-                        launchRespectiveActivity(result.second)
-                    } else if (result.first != AppConstants.WAITING) {
-                        showToast(this@HealthMainActivity, result.first)
-                    }
-                    healthMainViewModel.resetPermissionResponse()
-                }
-            }
-        }
-    }
 }

@@ -5,8 +5,6 @@ import androidx.room.Room
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.SensorDataDao
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.dao.*
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.RoutineDao
-import com.samsung.android.health.sdk.sample.healthdiary.workout.data.WorkoutSessionDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,7 +30,8 @@ object DatabaseModule {
             AppDatabase::class.java,
             "health_diary_database"
         )
-            .fallbackToDestructiveMigration() // Or add proper migrations
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
+            .fallbackToDestructiveMigration() // Last-resort backstop; migrations above preserve data
             .build()
     }
 
@@ -59,36 +58,6 @@ object DatabaseModule {
     @Singleton
     fun provideMedicalDocumentDao(database: AppDatabase): MedicalDocumentDao =
         database.medicalDocumentDao()
-
-    @Provides
-    @Singleton
-    fun provideTxAgentQueryDao(database: AppDatabase): TxAgentQueryDao =
-        database.txAgentQueryDao()
-
-    @Provides
-    @Singleton
-    fun provideTxAgentResponseDao(database: AppDatabase): TxAgentResponseDao =
-        database.txAgentResponseDao()
-
-    @Provides
-    @Singleton
-    fun provideRoutineDao(database: AppDatabase): RoutineDao =
-        database.routineDao()
-
-    @Provides
-    @Singleton
-    fun provideWorkoutSessionDao(database: AppDatabase): WorkoutSessionDao =
-        database.workoutSessionDao()
-
-    @Provides
-    @Singleton
-    fun provideHabitDao(database: AppDatabase): HabitDao =
-        database.habitDao()
-
-    @Provides
-    @Singleton
-    fun provideHabitReminderTimeDao(database: AppDatabase): HabitReminderTimeDao =
-        database.habitReminderTimeDao()
 
     @Provides
     @Singleton

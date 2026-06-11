@@ -59,7 +59,8 @@ fun SettingsScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
-            // Test Watch Connection Button
+            // Test Watch Connection Button — watch-only, hidden in v1 behind FEATURE_WEARABLE.
+            if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_WEARABLE) {
             SandboxButton(
                 text = if (testingConnection) "Testing..." else "Test Watch Connection",
                 onClick = {
@@ -80,6 +81,7 @@ fun SettingsScreen(
                 enabled = !testingConnection,
                 icon = Icons.Default.Wifi
             )
+            } // end FEATURE_WEARABLE gate
             
             // Live Log Console
             SandboxCard(

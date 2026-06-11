@@ -241,3 +241,36 @@ data class MedicationMessageResponse(
     @SerializedName("message")
     val message: String
 )
+
+/**
+ * Un slot (medicamento + horario) pendiente de una franja, devuelto por
+ * /medications/parse-take-voice para que el paciente confirme la toma por voz.
+ */
+data class VoiceTakeMedicationItem(
+    @SerializedName("medicationId")
+    val medicationId: String,
+    @SerializedName("name")
+    val name: String,
+    @SerializedName("dosage")
+    val dosage: String = "",
+    @SerializedName("scheduledTime")
+    val scheduledTime: String // "HH:MM"
+)
+
+/**
+ * Respuesta de /medications/parse-take-voice: interpretación del audio de
+ * confirmación de tomas por voz ("ya me tomé las de la mañana"). No registra
+ * nada; devuelve los medicamentos pendientes de la franja para confirmar.
+ */
+data class VoiceTakeIntentResponse(
+    @SerializedName("transcription")
+    val transcription: String = "",
+    @SerializedName("intent")
+    val intent: String = "unknown", // "confirm_take" | "unknown"
+    @SerializedName("franja")
+    val franja: String? = null, // "morning" | "midday" | "night" | "all"
+    @SerializedName("confidence")
+    val confidence: String = "low", // "high" | "low"
+    @SerializedName("medications")
+    val medications: List<VoiceTakeMedicationItem> = emptyList()
+)

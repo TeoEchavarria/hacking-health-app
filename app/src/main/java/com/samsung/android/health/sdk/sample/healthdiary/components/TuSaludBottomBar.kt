@@ -75,7 +75,10 @@ fun TuSaludBottomBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BottomNavTab.entries.forEach { tab ->
+            // Caregiver navigation only: Vitals + Calendar. The "Inicio"
+            // (voice/"Escuchar") tab belongs to the patient UI (PatientApp),
+            // not the caregiver, so it is intentionally excluded here.
+            listOf(BottomNavTab.VITALS, BottomNavTab.CALENDAR).forEach { tab ->
                 BottomNavItem(
                     tab = tab,
                     isSelected = tab == selectedTab,

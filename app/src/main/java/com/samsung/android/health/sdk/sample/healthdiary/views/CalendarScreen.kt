@@ -275,6 +275,9 @@ fun CalendarScreen(
         )
         */
         
+        // Wearable biometrics (heart rate / steps / sleep) — hidden in v1 behind
+        // FEATURE_WEARABLE. BP history stays reachable from the Vitals tab.
+        if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_WEARABLE) {
         // Biometric Analysis Section (Heart Rate only with history)
         BiometricAnalysisSection(
             state = biometricState,
@@ -297,6 +300,7 @@ fun CalendarScreen(
                 description = generateDaySummaryDescription(biometricState)
             )
         )
+        } // end FEATURE_WEARABLE gate
         
         Spacer(modifier = Modifier.height(16.dp))
     }

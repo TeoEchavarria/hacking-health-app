@@ -81,7 +81,8 @@ fun BloodPressureHistoryScreen(
                     }
                 },
                 actions = {
-                    // Download as PDF — disabled while no data.
+                    // Download as PDF (report generation) — hidden in v1 behind FEATURE_DOCUMENTS.
+                    if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_DOCUMENTS) {
                     val canExport = uiState.readings.isNotEmpty() && !uiState.isLoading
                     IconButton(
                         onClick = {
@@ -112,6 +113,7 @@ fun BloodPressureHistoryScreen(
                             tint = if (canExport) SandboxPrimary else SandboxSecondary,
                         )
                     }
+                    } // end FEATURE_DOCUMENTS gate
                     IconButton(
                         onClick = { viewModel.refresh() },
                         enabled = !uiState.isRefreshing

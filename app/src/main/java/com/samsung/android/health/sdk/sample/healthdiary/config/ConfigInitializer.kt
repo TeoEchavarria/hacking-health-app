@@ -24,12 +24,7 @@ object ConfigInitializer {
         // Initialize all config modules
         EnvironmentConfig.initialize(appContext)
         DeviceConfig.initialize(appContext)
-        TxAgentConfig.initialize(appContext)
-        YamlConfigManager.initialize(appContext)
-        
-        // Sync YAML habits to database after YAML config is loaded
-        YamlHabitSync.syncHabitsToDatabase(appContext)
-        
+
         isInitialized = true
     }
     
@@ -44,7 +39,6 @@ object ConfigInitializer {
     fun reset() {
         EnvironmentConfig.clearRuntimeConfig()
         DeviceConfig.clearWatchConfig()
-        TxAgentConfig.clearConfig()
         isInitialized = false
     }
 }

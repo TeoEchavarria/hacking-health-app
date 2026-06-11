@@ -1,6 +1,7 @@
 package com.samsung.android.health.sdk.sample.healthdiary.api
 
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.*
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -189,4 +190,18 @@ interface MedicationApiService {
         @Query("month") month: Int,
         @Query("patient_id") patientId: String? = null
     ): Response<List<CalendarEvent>>
+
+    /**
+     * Confirmar tomas por voz (sub-flujo B).
+     *
+     * Sube un audio del paciente ("ya me tomé las de la mañana"); el backend
+     * lo interpreta y devuelve los medicamentos pendientes de esa franja para
+     * que la app los lea de vuelta y el paciente confirme. NO registra tomas.
+     */
+    @Multipart
+    @POST("/medications/parse-take-voice")
+    suspend fun parseTakeVoice(
+        @Header("Authorization") authorization: String,
+        @Part audio: MultipartBody.Part
+    ): Response<VoiceTakeIntentResponse>
 }

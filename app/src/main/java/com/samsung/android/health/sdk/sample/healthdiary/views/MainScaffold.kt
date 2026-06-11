@@ -47,23 +47,21 @@ import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.VitalsViewMod
 fun MainScaffold(
     onNavigateToSettings: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
-    onNavigateToTraining: () -> Unit = {},
-    onNavigateToHabits: () -> Unit = {},
     onNavigateToHeartRateHistory: () -> Unit = {},
     onNavigateToBPHistory: (patientId: String?) -> Unit = {},
     onNavigateToStepsHistory: () -> Unit = {},
     onNavigateToSleepHistory: () -> Unit = {},
     onNavigateToAddMedication: () -> Unit = {},
     onNavigateToEditMedication: (medicationId: String) -> Unit = {},
-    onNavigateToDailyChallenge: () -> Unit = {},
     onNavigateToSharedMap: () -> Unit = {},
     onLogout: () -> Unit = {},
     profileViewModel: ProfileViewModel = viewModel(),
     homeViewModel: HomeViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableStateOf(BottomNavTab.DASHBOARD) }
-    var showTrackingScreen by remember { mutableStateOf(false) }
+    // Caregiver UI starts on Vitals. The Dashboard/"Inicio" (voice) tab is not
+    // shown to caregivers — that experience lives in the patient UI (PatientApp).
+    var selectedTab by remember { mutableStateOf(BottomNavTab.VITALS) }
     val logoutState by profileViewModel.logoutState.collectAsState()
     
     // User profile data from HomeViewModel
@@ -100,7 +98,9 @@ fun MainScaffold(
                 userName = userName,
                 isConnected = isConnected,
                 onSensorsClick = onNavigateToSettings,
-                onAvatarClick = onNavigateToProfile
+                onAvatarClick = onNavigateToProfile,
+                // Caregiver does not manage the wearable connection here.
+                showConnectivity = false
             )
         },
         bottomBar = {
@@ -108,7 +108,6 @@ fun MainScaffold(
                 selectedTab = selectedTab,
                 onTabSelected = { tab -> 
                     selectedTab = tab
-                    showTrackingScreen = false // Reset tracking screen when changing tabs
                 },
                 vitalsUnreadCount = vitalsUiState.unreadEventsCount
             )
@@ -121,18 +120,14 @@ fun MainScaffold(
                 .padding(paddingValues)
         ) {
             // Main tab content
-            if (!showTrackingScreen) {
                 when (selectedTab) {
                     BottomNavTab.DASHBOARD -> {
                         DashboardTabContent(
                             userName = userName,
                             onNavigateToSettings = onNavigateToSettings,
-                            onNavigateToTraining = onNavigateToTraining,
-                            onNavigateToHabits = onNavigateToHabits,
                             onNavigateToHeartRateHistory = onNavigateToHeartRateHistory,
                             onNavigateToStepsHistory = onNavigateToStepsHistory,
-                            onNavigateToSleepHistory = onNavigateToSleepHistory,
-                            onNavigateToDailyChallenge = onNavigateToDailyChallenge
+                            onNavigateToSleepHistory = onNavigateToSleepHistory
                         )
                     }
                     BottomNavTab.VITALS -> {
@@ -150,10 +145,6 @@ fun MainScaffold(
                         )
                     }
                 }
-            } else {
-                // Tracking screen overlay
-                TrackingScreen()
-            }
         }
     }
     
@@ -183,12 +174,9 @@ fun MainScaffold(
 fun DashboardTabContent(
     userName: String = "",
     onNavigateToSettings: () -> Unit = {},
-    onNavigateToTraining: () -> Unit = {},
-    onNavigateToHabits: () -> Unit = {},
     onNavigateToHeartRateHistory: () -> Unit = {},
     onNavigateToStepsHistory: () -> Unit = {},
     onNavigateToSleepHistory: () -> Unit = {},
-    onNavigateToDailyChallenge: () -> Unit = {},
     modifier: Modifier = Modifier,
     bpVoiceViewModel: BloodPressureVoiceViewModel = viewModel(
         factory = HealthViewModelFactory(LocalContext.current)
@@ -284,11 +272,6 @@ fun DashboardTabContent(
                 ),
             verticalArrangement = if (needsScroll) Arrangement.spacedBy(24.dp) else Arrangement.SpaceBetween
         ) {
-            // Top Section: Daily Challenge Card
-            DailyChallengeCard(
-                onClick = onNavigateToDailyChallenge
-            )
-            
             // Middle Section: AI Interaction
             Box(
                 modifier = Modifier
@@ -350,77 +333,5 @@ fun DashboardTabContent(
                 bpVoiceViewModel.stopRecording() 
             }
         )
-    }
-}
-
-/**
- * Daily Challenge Card
- * 
- * A card that navigates to the daily cognitive exercises.
- */
-@Composable
-private fun DailyChallengeCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF6366F1),
-                            Color(0xFF8B5CF6),
-                            Color(0xFFA855F7)
-                        )
-                    )
-                )
-                .padding(24.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Icon
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(
-                            color = Color.White.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(16.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Psychology,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                
-                // Text
-                Column {
-                    Text(
-                        text = "Reto Diario",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "Ejercita tu mente",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-                }
-            }
-        }
     }
 }

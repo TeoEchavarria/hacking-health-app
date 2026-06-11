@@ -11,32 +11,6 @@ object AppConstants {
     const val SUCCESS = "SUCCESS"
     const val WAITING = "WAITING"
     const val NO_PERMISSION = "NO PERMISSION"
-    const val NUTRITION_ACTIVITY = 0
-    const val STEP_ACTIVITY = 1
-    const val HEART_RATE_ACTIVITY = 2
-    const val SLEEP_ACTIVITY = 3
-    const val CHOOSE_FOOD_ACTIVITY = 4
-    const val UPDATE_FOOD_ACTIVITY = 5
-
-    const val EXERCISE_ACTIVITY = 6
-    const val EXERCISE_LOCATION_ACTIVITY = 7
-    const val SKIN_TEMPERATURE_ACTIVITY = 8
-    const val BLOOD_OXYGEN_ACTIVITY = 9
-    const val ACTIVITY_SUMMARY_ACTIVITY = 10
-    const val FLOORS_CLIMBED_ACTIVITY = 11
-    const val BLOOD_GLUCOSE_ACTIVITY = 12
-    const val BLOOD_PRESSURE_ACTIVITY = 13
-    const val BODY_COMPOSITION_ACTIVITY = 14
-    const val SLEEP_GOAL_ACTIVITY = 15
-    const val STEPS_GOAL_ACTIVITY = 16
-    const val ACTIVE_CALORIES_GOAL_ACTIVITY = 17
-    const val ACTIVE_TIME_GOAL_ACTIVITY = 18
-    const val WATER_INTAKE_ACTIVITY = 19
-    const val WATER_INTAKE_GOAL_ACTIVITY = 20
-    const val NUTRITION_GOAL_ACTIVITY = 21
-    const val ENERGY_SCORE_ACTIVITY = 22
-    const val USER_PROFILE_ACTIVITY = 23
-    const val BODY_TEMPERATURE_ACTIVITY = 24
 
     const val SKIN_TEMP_UNIT = "\u2103"
     const val BLOOD_OXYGEN_UNIT = "\u0025"

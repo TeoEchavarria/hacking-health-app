@@ -58,6 +58,34 @@ android {
         manifestPlaceholders = [
             'appAuthRedirectScheme': reverseClientId
         ]
+
+        // Role used by the UI fork in HealthMainActivity.
+        // "auto" = decide at runtime from the backend-derived role.
+        // Overridden per product flavor below to hard-lock the role.
+        buildConfigField "String", "APP_ROLE", "\"auto\""
+    }
+
+    // Separate caregiver/patient builds (one APK per role).
+    // NOTE: flavors intentionally share the same applicationId for now so that
+    // Google Sign-In / Firebase keep working. To install both side by side or
+    // publish separate store listings, add an applicationIdSuffix per flavor AND
+    // register the new applicationId(s) in Google OAuth + Firebase.
+    flavorDimensions "role"
+    productFlavors {
+        caregiver {
+            dimension "role"
+            buildConfigField "String", "APP_ROLE", "\"caregiver\""
+        }
+        patient {
+            dimension "role"
+            buildConfigField "String", "APP_ROLE", "\"patient\""
+            // Distinct package so the patient app installs ALONGSIDE the
+            // caregiver app on the same device for testing.
+            // NOTE: this new applicationId is NOT yet registered in Google OAuth
+            // / Firebase, so Google Sign-In + FCM won't work for this flavor —
+            // use email/password to log in. Caregiver keeps the base id.
+            applicationIdSuffix ".patient"
+        }
     }
 
     signingConfigs {
@@ -107,7 +135,7 @@ android {
             variant ->
                 variant.outputs.each{
                     output ->
-                        output.outputFileName = "Hacking Health-${variant.buildType.name.capitalize()}${variant.versionName}.apk"
+                        output.outputFileName = "Sense-${variant.flavorName.capitalize()}-${variant.buildType.name.capitalize()}${variant.versionName}.apk"
                 }
         }
     }

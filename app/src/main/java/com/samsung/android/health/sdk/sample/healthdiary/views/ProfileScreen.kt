@@ -18,7 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.samsung.android.health.sdk.sample.healthdiary.activity.CaregiverPairingActivity
 import com.samsung.android.health.sdk.sample.healthdiary.activity.LoginActivity
+import com.samsung.android.health.sdk.sample.healthdiary.activity.PatientPairingActivity
 import com.samsung.android.health.sdk.sample.healthdiary.components.*
 import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
@@ -184,7 +186,14 @@ fun ProfileScreen(
                             // TODO: Navigate to connection details
                         },
                         onAddConnectionClick = {
-                            // TODO: Navigate to pairing activity
+                            // Affiliation: caregiver adds another patient (enter their
+                            // code); patient generates a code for a (new) caregiver.
+                            val target = when (profileUiState.userProfile.role) {
+                                UserRole.CAREGIVER -> CaregiverPairingActivity::class.java
+                                UserRole.PATIENT -> PatientPairingActivity::class.java
+                                else -> null
+                            }
+                            target?.let { context.startActivity(Intent(context, it)) }
                         },
                         onManageClick = {
                             // TODO: Navigate to manage connections screen

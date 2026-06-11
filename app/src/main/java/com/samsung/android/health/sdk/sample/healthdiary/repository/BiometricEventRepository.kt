@@ -5,6 +5,7 @@ import android.util.Log
 import com.samsung.android.health.sdk.sample.healthdiary.api.RetrofitClient
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricEvent
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.BiometricEventsResponse
+import com.samsung.android.health.sdk.sample.healthdiary.api.models.ManualAlertRequest
 import com.samsung.android.health.sdk.sample.healthdiary.utils.AuthEventBus
 import com.samsung.android.health.sdk.sample.healthdiary.utils.TokenManager
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +95,43 @@ class BiometricEventRepository(private val context: Context) {
         }
     }
     
+    /**
+     * Send a manual/emergency alert ("Urgencia" button).
+     *
+     * The backend creates a MANUAL_ALERT event and pushes it to the paired
+     * caregiver. This should be fired in the background and must never block
+     * the emergency phone call.
+     *
+     * @param message Optional human-readable message
+     * @param severity "info" | "warning" | "critical" (default critical)
+     */
+    suspend fun sendManualAlert(
+        message: String? = null,
+        severity: String = "critical"
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+
+            val response = apiService.createManualAlert(
+                authorization = "Bearer $token",
+                request = ManualAlertRequest(message = message, severity = severity)
+            )
+
+            if (response.isSuccessful) {
+                Log.i(TAG, "Manual alert sent successfully")
+                Result.success(Unit)
+            } else {
+                handleError(response.code(), response.errorBody()?.string())
+            }
+        } catch (e: Exception) {
+            handleException(e, "enviar alerta de urgencia")
+        }
+    }
+
     /**
      * Convert API response to domain models.
      * 

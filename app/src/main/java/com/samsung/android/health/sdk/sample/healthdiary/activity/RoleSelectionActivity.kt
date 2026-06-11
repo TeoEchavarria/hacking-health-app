@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.samsung.android.health.sdk.sample.healthdiary.BuildConfig
 import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PairingRepository
@@ -54,6 +55,10 @@ class RoleSelectionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         
         Log.i(TAG, "RoleSelectionActivity started")
+
+        // With separate caregiver/patient builds, the role is fixed by the
+        // build flavor — persist it so the role chooser is never shown.
+        roleFromFlavor()?.let { UserRole.saveToPreferences(this, it) }
         
         setContent {
             SandboxTheme {
@@ -75,7 +80,7 @@ class RoleSelectionActivity : ComponentActivity() {
                         ) {
                             CircularProgressIndicator()
                         }
-                    } else {
+                    } else if (roleFromFlavor() == null) {
                         RoleSelectionScreen(
                             onRoleSelected = { role ->
                                 Log.i(TAG, "Role selected: ${role.displayName} (${role.value})")
@@ -85,6 +90,15 @@ class RoleSelectionActivity : ComponentActivity() {
                                 showHelpDialog = true
                             }
                         )
+                    } else {
+                        // Role is fixed by the build flavor — never show the chooser.
+                        // checkForExistingLinks() routes to the correct next screen.
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
                     }
                 }
                 
@@ -149,12 +163,22 @@ class RoleSelectionActivity : ComponentActivity() {
                         startActivity(intent)
                         finish()
                     }
+                } else if (roleFromFlavor() != null) {
+                    // Separate apps: role is fixed by the build → skip the chooser
+                    // and go straight to this role's pairing/onboarding flow.
+                    Log.i(TAG, "No active links; role fixed by build flavor, routing to its flow")
+                    withContext(Dispatchers.Main) {
+                        handleRoleSelection(roleFromFlavor()!!)
+                    }
                 } else if (UserRole.isRoleSelectionComplete(this@RoleSelectionActivity)) {
                     // No active links but role was previously selected - skip to next step
                     Log.i(TAG, "No active links but role already selected, skipping role selection")
                     
                     withContext(Dispatchers.Main) {
-                        val targetActivity = if (com.samsung.android.health.sdk.sample.healthdiary.wearable.ui.isWatchOnboardingComplete(this@RoleSelectionActivity)) {
+                        // Watch onboarding is skipped in v1 (FEATURE_WEARABLE off): the
+                        // patient goes straight to Home instead of a watch-pairing screen.
+                        val targetActivity = if (!com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_WEARABLE ||
+                            com.samsung.android.health.sdk.sample.healthdiary.wearable.ui.isWatchOnboardingComplete(this@RoleSelectionActivity)) {
                             HealthMainActivity::class.java
                         } else {
                             WatchOnboardingActivity::class.java
@@ -175,6 +199,16 @@ class RoleSelectionActivity : ComponentActivity() {
         }
     }
     
+    /**
+     * The role fixed by the build flavor (separate caregiver/patient APKs),
+     * or null for an "auto" build (then the role chooser is shown).
+     */
+    private fun roleFromFlavor(): UserRole? = when (BuildConfig.APP_ROLE) {
+        "patient" -> UserRole.PATIENT
+        "caregiver" -> UserRole.CAREGIVER
+        else -> null
+    }
+
     /**
      * Handle role selection and navigate to appropriate screen.
      * - CAREGIVER → CaregiverPairingActivity (enter patient code)

@@ -118,6 +118,22 @@ data class BiometricEventsUnreadCountResponse(
 )
 
 /**
+ * Request body for POST /events/manual-alert (the patient "Urgencia" button).
+ */
+data class ManualAlertRequest(
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("severity") val severity: String = "critical"
+)
+
+/**
+ * Response for POST /events/manual-alert.
+ */
+data class ManualAlertResponse(
+    @SerializedName("success") val success: Boolean = true,
+    @SerializedName("event_id") val eventId: String? = null
+)
+
+/**
  * Domain model for biometric event used in UI.
  */
 data class BiometricEvent(

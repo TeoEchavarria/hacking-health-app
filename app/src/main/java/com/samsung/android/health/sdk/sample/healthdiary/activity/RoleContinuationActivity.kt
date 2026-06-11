@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.samsung.android.health.sdk.sample.healthdiary.BuildConfig
 import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PairingRepository
@@ -72,6 +73,8 @@ class RoleContinuationActivity : ComponentActivity() {
         setContent {
             SandboxTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
+                    val roleFixedByBuild = BuildConfig.APP_ROLE == "patient" ||
+                        BuildConfig.APP_ROLE == "caregiver"
                     RoleContinuationScreen(
                         existingLink = existingLink,
                         onContinueWithRole = { selectedRole ->
@@ -81,7 +84,8 @@ class RoleContinuationActivity : ComponentActivity() {
                         onChooseNewRole = {
                             Log.i(TAG, "User chose to select a new role")
                             handleChooseNewRole()
-                        }
+                        },
+                        showChangeRole = !roleFixedByBuild
                     )
                 }
             }

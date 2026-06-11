@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxTheme
 import com.samsung.android.health.sdk.sample.healthdiary.views.CaregiverPairingScreen
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Activity for caregiver pairing flow.
@@ -17,6 +18,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.views.CaregiverPairingS
  * Caregiver enters 6-digit code from patient's device to link accounts.
  * On success, navigates to main health dashboard.
  */
+@AndroidEntryPoint
 class CaregiverPairingActivity : ComponentActivity() {
     
     companion object {

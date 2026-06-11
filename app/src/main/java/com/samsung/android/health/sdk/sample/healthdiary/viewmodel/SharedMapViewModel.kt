@@ -237,7 +237,9 @@ class SharedMapViewModel(application: Application) : AndroidViewModel(applicatio
      * Start the location sync service (foreground service).
      */
     fun startLocationSyncService() {
-        if (locationProvider.hasLocationPermission()) {
+        // Shared-location sync is gated behind FEATURE_LOCATION_SHARE for v1.
+        if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_LOCATION_SHARE &&
+            locationProvider.hasLocationPermission()) {
             LocationSyncService.start(context)
             _uiState.value = _uiState.value.copy(isLocationSyncRunning = true)
         }

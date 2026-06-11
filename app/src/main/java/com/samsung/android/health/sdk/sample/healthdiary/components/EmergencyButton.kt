@@ -33,6 +33,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
 @Composable
 fun EmergencyButton(
     onClick: () -> Unit = {},
+    label: String = "LLAMADA DE EMERGENCIA",
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -97,7 +98,7 @@ fun EmergencyButton(
             
             // Text
             Text(
-                text = "LLAMADA DE EMERGENCIA",
+                text = label,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,

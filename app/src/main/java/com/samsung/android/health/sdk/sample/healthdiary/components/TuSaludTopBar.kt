@@ -38,6 +38,7 @@ fun TuSaludTopBar(
     isConnected: Boolean = false,
     onSensorsClick: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
+    showConnectivity: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -91,24 +92,28 @@ fun TuSaludTopBar(
                 )
             }
             
-            // Right: Connection Status + Sensors Button
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Connection Status Indicator
-                ConnectionStatusBadge(isConnected = isConnected)
-                
-                // Sensors Button
-                IconButton(
-                    onClick = onSensorsClick,
-                    modifier = Modifier.size(40.dp)
+            // Right: Connection Status + Sensors Button.
+            // Hidden for the caregiver (showConnectivity = false): wearable
+            // setup/status belongs to the patient UI, not the caregiver.
+            if (showConnectivity) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Sensors,
-                        contentDescription = "Sensors",
-                        tint = SandboxPrimary
-                    )
+                    // Connection Status Indicator
+                    ConnectionStatusBadge(isConnected = isConnected)
+
+                    // Sensors Button
+                    IconButton(
+                        onClick = onSensorsClick,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Sensors,
+                            contentDescription = "Sensors",
+                            tint = SandboxPrimary
+                        )
+                    }
                 }
             }
         }

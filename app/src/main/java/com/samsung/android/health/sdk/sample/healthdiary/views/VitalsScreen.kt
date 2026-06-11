@@ -98,14 +98,17 @@ fun VitalsScreen(
             )
         }
         
-        // 2. Map Preview Card
-        MapPreviewCard(
-            location = uiState.lastLocation,
-            onClick = {
-                onNavigateToTracking()
-                Toast.makeText(context, "Abrir mapa completo", Toast.LENGTH_SHORT).show()
-            }
-        )
+        // 2. Map Preview Card — shared-location preview, hidden in v1 behind
+        // FEATURE_LOCATION_SHARE (config/FeatureFlags.kt).
+        if (com.samsung.android.health.sdk.sample.healthdiary.config.FeatureFlags.FEATURE_LOCATION_SHARE) {
+            MapPreviewCard(
+                location = uiState.lastLocation,
+                onClick = {
+                    onNavigateToTracking()
+                    Toast.makeText(context, "Abrir mapa completo", Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
         
         // 3. Notifications Section
         Column(

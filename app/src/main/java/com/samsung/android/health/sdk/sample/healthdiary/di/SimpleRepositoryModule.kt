@@ -4,7 +4,6 @@ import android.content.Context
 import com.samsung.android.health.sdk.sample.healthdiary.data.repository.DeviceRepository
 import com.samsung.android.health.sdk.sample.healthdiary.data.repository.WatchHealthIngestionRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.PairingRepository
-import com.samsung.android.health.sdk.sample.healthdiary.repository.TrackingRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,14 +25,10 @@ object SimpleRepositoryModule {
         DeviceRepository(context)
     
     @Provides @Singleton
-    fun providePairingRepository(@ApplicationContext context: Context) = 
+    fun providePairingRepository(@ApplicationContext context: Context) =
         PairingRepository(context)
-    
+
     @Provides @Singleton
-    fun provideTrackingRepository(@ApplicationContext context: Context) = 
-        TrackingRepository(context)
-    
-    @Provides @Singleton
-    fun provideWatchHealthIngestionRepository(@ApplicationContext context: Context) = 
+    fun provideWatchHealthIngestionRepository(@ApplicationContext context: Context) =
         WatchHealthIngestionRepository(context)
 }
