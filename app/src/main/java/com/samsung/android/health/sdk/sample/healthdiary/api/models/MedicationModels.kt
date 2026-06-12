@@ -274,3 +274,45 @@ data class VoiceTakeIntentResponse(
     @SerializedName("medications")
     val medications: List<VoiceTakeMedicationItem> = emptyList()
 )
+
+/**
+ * Un medicamento candidato del catálogo verificado (CUM Colombia / CIMA España).
+ */
+data class DrugCandidate(
+    @SerializedName("name")
+    val name: String,
+    @SerializedName("activeIngredient")
+    val activeIngredient: String = "",
+    @SerializedName("source")
+    val source: String = "" // "co" | "es"
+)
+
+/**
+ * Respuesta de /medications/parse-voice: datos extraídos para REGISTRAR un
+ * medicamento nuevo por voz + validación del nombre contra el catálogo. No
+ * guarda nada; la app lo lee de vuelta y confirma antes de crear.
+ */
+data class VoiceMedicationParseResponse(
+    @SerializedName("transcription")
+    val transcription: String = "",
+    @SerializedName("name")
+    val name: String? = null,
+    @SerializedName("dosage")
+    val dosage: String = "",
+    @SerializedName("frequencyText")
+    val frequencyText: String = "",
+    @SerializedName("times")
+    val times: List<String> = emptyList(),
+    @SerializedName("confidence")
+    val confidence: String = "low",
+    @SerializedName("matched")
+    val matched: Boolean = false,
+    @SerializedName("canonicalName")
+    val canonicalName: String? = null,
+    @SerializedName("activeIngredient")
+    val activeIngredient: String? = null,
+    @SerializedName("source")
+    val source: String? = null, // "co" | "es"
+    @SerializedName("candidates")
+    val candidates: List<DrugCandidate> = emptyList()
+)

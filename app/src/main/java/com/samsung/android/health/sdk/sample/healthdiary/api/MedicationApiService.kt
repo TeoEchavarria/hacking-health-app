@@ -204,4 +204,18 @@ interface MedicationApiService {
         @Header("Authorization") authorization: String,
         @Part audio: MultipartBody.Part
     ): Response<VoiceTakeIntentResponse>
+
+    /**
+     * Registrar medicamento por voz (sub-flujo A).
+     *
+     * Sube un audio ("agregar losartán 50 mg cada 12 horas"); el backend extrae
+     * nombre/dosis/frecuencia y valida el nombre contra el catálogo de fármacos.
+     * Devuelve todo para confirmar. NO crea el medicamento.
+     */
+    @Multipart
+    @POST("/medications/parse-voice")
+    suspend fun parseMedicationVoice(
+        @Header("Authorization") authorization: String,
+        @Part audio: MultipartBody.Part
+    ): Response<VoiceMedicationParseResponse>
 }

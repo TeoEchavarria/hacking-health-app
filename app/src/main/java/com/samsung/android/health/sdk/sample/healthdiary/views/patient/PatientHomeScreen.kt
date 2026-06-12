@@ -49,6 +49,7 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.samsung.android.health.sdk.sample.healthdiary.components.AiInteractionButton
 import com.samsung.android.health.sdk.sample.healthdiary.components.BPVoiceFlow.BPVoiceFlowDialog
 import com.samsung.android.health.sdk.sample.healthdiary.components.EmergencyButton
+import com.samsung.android.health.sdk.sample.healthdiary.components.MedRegisterVoiceSection
 import com.samsung.android.health.sdk.sample.healthdiary.components.MedTakeVoiceSection
 import com.samsung.android.health.sdk.sample.healthdiary.repository.BiometricEventRepository
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxBackground
@@ -216,6 +217,11 @@ fun PatientApp(
 
                 // Sub-flujo (B): confirmar tomas por voz ("ya me tomé las de la mañana").
                 MedTakeVoiceSection()
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Sub-flujo (A): registrar un medicamento nuevo por voz.
+                MedRegisterVoiceSection()
 
                 Spacer(modifier = Modifier.height(12.dp))
 

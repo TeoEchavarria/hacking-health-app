@@ -373,6 +373,36 @@ class MedicationRepository(private val context: Context) {
     }
 
     /**
+     * Interpretar un audio para REGISTRAR un medicamento nuevo por voz (sub-flujo A).
+     *
+     * Sube el audio a POST /medications/parse-voice. Devuelve nombre/dosis/horarios
+     * extraídos + la validación contra el catálogo. NO crea el medicamento (eso lo
+     * hace luego [createMedication] con lo confirmado).
+     */
+    suspend fun parseMedicationVoice(audioFile: File): Result<VoiceMedicationParseResponse> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+            val requestBody = audioFile.asRequestBody("audio/mp4".toMediaType())
+            val audioPart = MultipartBody.Part.createFormData("audio", audioFile.name, requestBody)
+            val response = apiService.parseMedicationVoice(
+                authorization = "Bearer $token",
+                audio = audioPart
+            )
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                handleError(response.code(), response.errorBody()?.string())
+            }
+        } catch (e: Exception) {
+            handleException(e, "interpretar medicamento por voz")
+        }
+    }
+
+    /**
      * Remove a medication take record.
      * 
      * @param medicationId ID of the medication
