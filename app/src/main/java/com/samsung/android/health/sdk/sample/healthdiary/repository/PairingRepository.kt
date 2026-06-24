@@ -203,7 +203,10 @@ class PairingRepository(private val context: Context) {
             }
             
             var totalSynced = 0
-            
+            val returnedIds = mutableSetOf<String>()
+            var patientOk = false
+            var caregiverOk = false
+
             // Fetch pairings where user is a patient
             val patientResponse = pairingApiService.listUserPairings(
                 authorization = "Bearer $token",
@@ -211,10 +214,12 @@ class PairingRepository(private val context: Context) {
             )
             
             if (patientResponse.isSuccessful && patientResponse.body() != null) {
+                patientOk = true
                 val patientPairings = patientResponse.body()!!.pairings
                 Log.d(TAG, "Fetched ${patientPairings.size} pairings as patient")
-                
+
                 for (pairing in patientPairings) {
+                    returnedIds.add(pairing.id)
                     val entity = PairingEntity(
                         pairingId = pairing.id,
                         patientId = pairing.patientId,
@@ -238,10 +243,12 @@ class PairingRepository(private val context: Context) {
             )
             
             if (caregiverResponse.isSuccessful && caregiverResponse.body() != null) {
+                caregiverOk = true
                 val caregiverPairings = caregiverResponse.body()!!.pairings
                 Log.d(TAG, "Fetched ${caregiverPairings.size} pairings as caregiver")
-                
+
                 for (pairing in caregiverPairings) {
+                    returnedIds.add(pairing.id)
                     val entity = PairingEntity(
                         pairingId = pairing.id,
                         patientId = pairing.patientId,
@@ -258,6 +265,23 @@ class PairingRepository(private val context: Context) {
                 }
             }
             
+            // Reconcile: any pairing still 'active' locally but no longer
+            // returned by the backend (which lists active pairings only) is
+            // stale — e.g. a previous caregiver pairing that was ended/replaced.
+            // Mark it 'ended' so it disappears from getCaregiverPatients() /
+            // getPatientCaregivers(). Only when BOTH role lists came back OK,
+            // so a failed call never wrongly ends a still-active pairing.
+            if (patientOk && caregiverOk) {
+                val staleLocal = pairingDao.getAllActiveSync().filter { it.pairingId !in returnedIds }
+                for (stale in staleLocal) {
+                    pairingDao.updateStatus(stale.pairingId, "ended")
+                    Log.i(TAG, "Reconcile: ended stale local pairing ${stale.pairingId} (patient=${stale.patientName})")
+                }
+                if (staleLocal.isNotEmpty()) {
+                    Log.i(TAG, "Reconcile ended ${staleLocal.size} stale local pairing(s)")
+                }
+            }
+
             Log.i(TAG, "Successfully synced $totalSynced pairings from backend")
             Result.success(totalSynced)
         } catch (e: Exception) {

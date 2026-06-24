@@ -3,6 +3,8 @@ package com.samsung.android.health.sdk.sample.healthdiary
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
@@ -22,6 +24,7 @@ class HealthDiaryApp : Application(), Configuration.Provider {
     companion object {
         const val CHANNEL_VITALS = "vitals_alerts"
         const val CHANNEL_MEDICATION = "medication_reminder"
+        const val CHANNEL_MEDICATION_ALARM = "medication_alarm"
     }
 
     override fun onCreate() {
@@ -71,6 +74,32 @@ class HealthDiaryApp : Application(), Configuration.Provider {
             }
             notificationManager.createNotificationChannel(medicationChannel)
             Log.i("HealthDiaryApp", "Created notification channel: $CHANNEL_MEDICATION")
+
+            // Medication ALARM channel — rings like a clock alarm (alarm sound on
+            // the ALARM stream + vibration) for the full-screen pill reminder.
+            // It is a SEPARATE channel id so its alarm sound/importance take
+            // effect even on devices where the older medication_reminder channel
+            // already exists (channels are immutable once created).
+            val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val alarmAudioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val medicationAlarmChannel = NotificationChannel(
+                CHANNEL_MEDICATION_ALARM,
+                "Alarma de medicamentos",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Suena como alarma cuando es hora de tomar un medicamento"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 700, 600, 700, 600)
+                enableLights(true)
+                setSound(alarmSound, alarmAudioAttributes)
+                setBypassDnd(true)
+            }
+            notificationManager.createNotificationChannel(medicationAlarmChannel)
+            Log.i("HealthDiaryApp", "Created notification channel: $CHANNEL_MEDICATION_ALARM")
         }
     }
     

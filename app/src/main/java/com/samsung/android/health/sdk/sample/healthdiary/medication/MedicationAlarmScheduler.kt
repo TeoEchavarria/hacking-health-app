@@ -126,6 +126,61 @@ object MedicationAlarmScheduler {
     }
 
     /**
+     * Re-fire the alarm for [slotTime] in [minutes] minutes ("Posponer").
+     * Uses a separate request code so it doesn't disturb the daily slot alarm,
+     * and carries the same pills so the snoozed alarm rings with the same info.
+     */
+    fun scheduleSnooze(
+        context: Context,
+        slotTime: String,
+        medicationIds: Array<String>,
+        medicationNames: Array<String>,
+        minutes: Int = 10
+    ) {
+        val normalized = normalizeSlot(slotTime)
+        val triggerMillis = System.currentTimeMillis() + minutes * 60_000L
+
+        val intent = Intent(context, MedicationAlarmReceiver::class.java).apply {
+            action = ACTION_MEDICATION_REMINDER
+            putExtra(EXTRA_SLOT_TIME, normalized)
+            putExtra(EXTRA_MEDICATION_IDS, medicationIds)
+            putExtra(EXTRA_MEDICATION_NAMES, medicationNames)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            snoozeRequestCodeFor(normalized),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerMillis, pendingIntent),
+                    pendingIntent
+                )
+            } else {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerMillis,
+                    pendingIntent
+                )
+            }
+            Log.i(TAG, "Snoozed slot $normalized for $minutes min")
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Cannot schedule snooze for slot $normalized", e)
+        }
+    }
+
+    /**
+     * Stable notification id for a slot's alarm — shared by the receiver (post),
+     * the take-action receiver (dismiss) and the full-screen activity (dismiss),
+     * so all three address the exact same notification.
+     */
+    fun notificationIdFor(slot: String): Int = 4000 + (slot.hashCode() and 0x0FFF)
+
+    /**
      * Cancels every alarm whose slot was previously persisted by
      * [persistKnownSlots]. Safe to call repeatedly.
      */
@@ -176,6 +231,9 @@ object MedicationAlarmScheduler {
 
     private fun requestCodeFor(slot: String): Int =
         ("$REQUEST_CODE_PREFIX$slot").hashCode() and 0x7FFFFFFF
+
+    private fun snoozeRequestCodeFor(slot: String): Int =
+        ("medication_snooze_$slot").hashCode() and 0x7FFFFFFF
 
     private fun persistKnownSlots(context: Context, slots: Set<String>) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
