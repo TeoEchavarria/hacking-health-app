@@ -20,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.samsung.android.health.sdk.sample.healthdiary.components.SandboxButton
 import com.samsung.android.health.sdk.sample.healthdiary.components.ButtonVariant
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
+import com.samsung.android.health.sdk.sample.healthdiary.utils.CommonMedications
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.AddMedicationViewModel
 
 /**
@@ -55,13 +58,20 @@ fun AddMedicationScreen(
     // Time picker state — index = which slot is being edited (-1 = none)
     var editingTimeIndex by remember { mutableStateOf(-1) }
 
-    // Set patient ID if provided (caregiver mode)
-    LaunchedEffect(patientId) {
-        viewModel.setPatientId(patientId)
-    }
+    // Autocompletado del nombre del medicamento.
+    var nameFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val nameSuggestions = remember(uiState.name) { CommonMedications.suggestions(uiState.name) }
 
-    // Enter edit mode and prefill data
-    LaunchedEffect(medicationId) {
+    // Inicializa el formulario. En "nuevo" (sin id) reinicia para no arrastrar
+    // datos de una edición previa: en el flujo del paciente el ViewModel está
+    // scopeado a la Activity (no hay back stack de navegación). En "editar"
+    // (con id) carga el medicamento.
+    LaunchedEffect(medicationId, patientId) {
+        if (medicationId.isNullOrBlank()) {
+            viewModel.resetForm()
+        }
+        viewModel.setPatientId(patientId)
         if (!medicationId.isNullOrBlank()) {
             viewModel.loadMedicationForEdit(medicationId)
         }
@@ -167,7 +177,10 @@ fun AddMedicationScreen(
                     value = uiState.name,
                     onValueChange = { viewModel.updateName(it) },
                     placeholder = { Text("Ej: Metformina") },
-                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { nameFocused = it.isFocused },
                     shape = RoundedCornerShape(16.dp),
                     isError = uiState.nameError != null,
                     supportingText = uiState.nameError?.let { { Text(it, color = SandboxError) } },
@@ -176,6 +189,32 @@ fun AddMedicationScreen(
                         unfocusedBorderColor = SandboxOutlineVariant
                     )
                 )
+
+                // Autocompletado: sugerencias de medicamentos comunes mientras escribe.
+                if (nameFocused && nameSuggestions.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = SandboxSurfaceContainerLowest)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            nameSuggestions.forEach { suggestion ->
+                                Text(
+                                    text = suggestion,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = SandboxOnSurface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            viewModel.updateName(suggestion)
+                                            focusManager.clearFocus()
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
             
             // Dosage field

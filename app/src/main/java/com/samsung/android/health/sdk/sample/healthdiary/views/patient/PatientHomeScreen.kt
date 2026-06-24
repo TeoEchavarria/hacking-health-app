@@ -3,6 +3,7 @@ package com.samsung.android.health.sdk.sample.healthdiary.views.patient
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,15 +54,17 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.samsung.android.health.sdk.sample.healthdiary.components.AiInteractionButton
 import com.samsung.android.health.sdk.sample.healthdiary.components.BPVoiceFlow.BPVoiceFlowDialog
 import com.samsung.android.health.sdk.sample.healthdiary.components.EmergencyButton
-import com.samsung.android.health.sdk.sample.healthdiary.components.MedRegisterVoiceSection
-import com.samsung.android.health.sdk.sample.healthdiary.components.MedTakeVoiceSection
+import com.samsung.android.health.sdk.sample.healthdiary.components.MedTakeConfirmSection
+import com.samsung.android.health.sdk.sample.healthdiary.components.PatientMedicationsDialog
 import com.samsung.android.health.sdk.sample.healthdiary.repository.BiometricEventRepository
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxBackground
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxOnSurfaceVariant
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxPrimary
+import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.SandboxSuccessDark
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.BloodPressureVoiceViewModel
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HealthViewModelFactory
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.HomeViewModel
+import com.samsung.android.health.sdk.sample.healthdiary.views.AddMedicationScreen
 import com.samsung.android.health.sdk.sample.healthdiary.views.ProfileScreen
 import com.samsung.android.health.sdk.sample.healthdiary.wearable.ui.WatchOnboardingActivity
 import kotlinx.coroutines.launch
@@ -109,6 +116,11 @@ fun PatientApp(
     var showEmergencyConfirm by remember { mutableStateOf(false) }
     var showProfile by remember { mutableStateOf(false) }
 
+    // Medicamentos (sin voz): popup de lista + formulario de alta/edición.
+    var showMedList by remember { mutableStateOf(false) }
+    var showMedForm by remember { mutableStateOf(false) }
+    var editMedId by remember { mutableStateOf<String?>(null) }
+
     // Start listening once the microphone permission has been granted.
     LaunchedEffect(audioPermissionState.status.isGranted, pendingStartListening) {
         if (audioPermissionState.status.isGranted && pendingStartListening) {
@@ -117,7 +129,22 @@ fun PatientApp(
         }
     }
 
-    if (showProfile) {
+    if (showMedForm) {
+        // Alta/edición de medicamento — reutiliza el mismo formulario que el
+        // cuidador (con autocompletado del nombre). El back del sistema vuelve
+        // al popup de la lista en vez de salir de la app.
+        BackHandler {
+            showMedForm = false
+            showMedList = true
+        }
+        AddMedicationScreen(
+            onNavigateBack = {
+                showMedForm = false
+                showMedList = true
+            },
+            medicationId = editMedId
+        )
+    } else if (showProfile) {
         // Patient view of their profile: who is caring for them, account, logout.
         ProfileScreen(
             onNavigateBack = { showProfile = false }
@@ -158,6 +185,25 @@ fun PatientApp(
                     .padding(horizontal = 24.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Medicamentos: ver, añadir y editar (sin voz). Verde, arriba,
+                // con símbolo de pastilla.
+                Button(
+                    onClick = { showMedList = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = SandboxSuccessDark)
+                ) {
+                    Icon(imageVector = Icons.Default.Medication, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Medicamentos",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
                 Spacer(modifier = Modifier.weight(1f))
 
                 // "Escuchar" — primary voice action (record blood pressure).
@@ -215,13 +261,10 @@ fun PatientApp(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Sub-flujo (B): confirmar tomas por voz ("ya me tomé las de la mañana").
-                MedTakeVoiceSection()
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Sub-flujo (A): registrar un medicamento nuevo por voz.
-                MedRegisterVoiceSection()
+                // "Confirmar mis tomas" — sin voz: abre una pantalla grande con
+                // las pendientes de la franja actual, las lee en voz alta y
+                // registra la toma con un único botón grande "Confirmar".
+                MedTakeConfirmSection()
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -281,6 +324,23 @@ fun PatientApp(
                 dismissButton = {
                     TextButton(onClick = { showEmergencyConfirm = false }) { Text("Cancelar") }
                 }
+            )
+        }
+
+        // Popup "Medicamentos": lista de los actuales + añadir/editar (sin voz).
+        if (showMedList) {
+            PatientMedicationsDialog(
+                onAdd = {
+                    showMedList = false
+                    editMedId = null
+                    showMedForm = true
+                },
+                onEdit = { id ->
+                    showMedList = false
+                    editMedId = id
+                    showMedForm = true
+                },
+                onDismiss = { showMedList = false }
             )
         }
     }
