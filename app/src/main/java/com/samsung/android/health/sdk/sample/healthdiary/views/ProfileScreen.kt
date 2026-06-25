@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -24,6 +25,7 @@ import com.samsung.android.health.sdk.sample.healthdiary.activity.PatientPairing
 import com.samsung.android.health.sdk.sample.healthdiary.components.*
 import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
 import com.samsung.android.health.sdk.sample.healthdiary.ui.theme.*
+import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.DeleteAccountState
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.LogoutState
 import com.samsung.android.health.sdk.sample.healthdiary.viewmodel.ProfileViewModel
 
@@ -51,8 +53,10 @@ fun ProfileScreen(
     val context = LocalContext.current
     val profileUiState by profileViewModel.profileUiState.collectAsState()
     val logoutState by profileViewModel.logoutState.collectAsState()
-    
+    val deleteAccountState by profileViewModel.deleteAccountState.collectAsState()
+
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     
     // Handle logout states
@@ -75,7 +79,28 @@ fun ProfileScreen(
             else -> {}
         }
     }
-    
+
+    // Handle account-deletion states
+    LaunchedEffect(deleteAccountState) {
+        when (deleteAccountState) {
+            is DeleteAccountState.Success -> {
+                // Account + data gone and local state wiped: go to login, clear back stack.
+                val intent = Intent(context, LoginActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                context.startActivity(intent)
+                profileViewModel.resetDeleteState()
+            }
+            is DeleteAccountState.Error -> {
+                snackbarHostState.showSnackbar(
+                    message = (deleteAccountState as DeleteAccountState.Error).message,
+                    duration = SnackbarDuration.Long
+                )
+                profileViewModel.resetDeleteState()
+            }
+            else -> {}
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -240,6 +265,39 @@ fun ProfileScreen(
                             )
                         }
                     }
+
+                    // Big destructive "Delete my account + data" action.
+                    Button(
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SandboxError,
+                            contentColor = androidx.compose.ui.graphics.Color.White
+                        ),
+                        shape = RoundedCornerShape(24.dp),
+                        enabled = deleteAccountState !is DeleteAccountState.Loading
+                    ) {
+                        if (deleteAccountState is DeleteAccountState.Loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = androidx.compose.ui.graphics.Color.White
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteForever,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "Eliminar mi cuenta",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -277,6 +335,52 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancelar")
+                }
+            },
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
+
+    // Delete-account confirmation — irreversible, so warn clearly.
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.DeleteForever,
+                    contentDescription = null,
+                    tint = SandboxError
+                )
+            },
+            title = {
+                Text(
+                    text = "Eliminar mi cuenta",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Esto borrará para siempre tu cuenta y TODOS tus datos: " +
+                        "medicamentos, mediciones, alertas y los vínculos con tu familia. " +
+                        "Esta acción no se puede deshacer.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        profileViewModel.deleteAccount(context)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SandboxError)
+                ) {
+                    Text("Sí, eliminar todo")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
                     Text("Cancelar")
                 }
             },

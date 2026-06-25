@@ -100,4 +100,46 @@ class UserRepository(private val context: Context) {
             Result.failure(Exception(friendlyMessage))
         }
     }
+
+    /**
+     * Permanently delete the current user's account and all their data on the
+     * backend. The caller is responsible for wiping local state (token, Room)
+     * and routing to the login screen afterwards.
+     *
+     * @return Result.success on a 2xx delete, or a failure with a friendly message.
+     */
+    suspend fun deleteAccount(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val token = TokenManager.getToken()
+            if (token.isNullOrEmpty()) {
+                Log.e(TAG, "No auth token available")
+                return@withContext Result.failure(Exception("No has iniciado sesión"))
+            }
+
+            val response = apiService.deleteAccount(authorization = "Bearer $token")
+
+            if (response.isSuccessful) {
+                Log.i(TAG, "Account deleted on backend")
+                Result.success(Unit)
+            } else {
+                val errorBody = response.errorBody()?.string() ?: "Unknown error"
+                val errorMessage = when (response.code()) {
+                    401 -> "Tu sesión expiró. Inicia sesión de nuevo e inténtalo otra vez."
+                    404 -> "La cuenta ya no existe."
+                    500 -> "Error del servidor. Intenta más tarde."
+                    else -> "Error ${response.code()}"
+                }
+                Log.e(TAG, "Failed to delete account: $errorMessage ($errorBody)")
+                Result.failure(Exception(errorMessage))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting account", e)
+            val friendlyMessage = when (e) {
+                is java.net.UnknownHostException -> "Sin conexión a internet"
+                is java.net.SocketTimeoutException -> "Tiempo de espera agotado"
+                else -> "Error: ${e.message}"
+            }
+            Result.failure(Exception(friendlyMessage))
+        }
+    }
 }

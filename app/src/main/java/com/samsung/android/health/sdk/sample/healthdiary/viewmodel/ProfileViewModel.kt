@@ -7,14 +7,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.FullUserProfileResponse
 import com.samsung.android.health.sdk.sample.healthdiary.data.domain.UserRole
+import com.samsung.android.health.sdk.sample.healthdiary.data.room.AppDatabase
 import com.samsung.android.health.sdk.sample.healthdiary.repository.AuthRepository
 import com.samsung.android.health.sdk.sample.healthdiary.repository.LogoutResult
 import com.samsung.android.health.sdk.sample.healthdiary.repository.UserRepository
 import com.samsung.android.health.sdk.sample.healthdiary.utils.SessionInitializer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Connection information for linked family members.
@@ -49,6 +52,16 @@ sealed class LogoutState {
 }
 
 /**
+ * States for the irreversible account + data deletion process.
+ */
+sealed class DeleteAccountState {
+    object Idle : DeleteAccountState()
+    object Loading : DeleteAccountState()
+    object Success : DeleteAccountState()
+    data class Error(val message: String) : DeleteAccountState()
+}
+
+/**
  * ViewModel for user profile and logout functionality.
  */
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
@@ -65,6 +78,9 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     private val _logoutState = MutableStateFlow<LogoutState>(LogoutState.Idle)
     val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
+
+    private val _deleteAccountState = MutableStateFlow<DeleteAccountState>(DeleteAccountState.Idle)
+    val deleteAccountState: StateFlow<DeleteAccountState> = _deleteAccountState.asStateFlow()
 
     init {
         // Start with cached data if available (immediate display)
@@ -137,6 +153,46 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
      */
     fun resetState() {
         _logoutState.value = LogoutState.Idle
+    }
+
+    /**
+     * Permanently delete the user's account and all their data on the backend,
+     * then wipe ALL local state (token, session, Google sign-in, Room) so
+     * nothing of the deleted account remains. On success the screen routes to
+     * the login screen.
+     */
+    fun deleteAccount(context: Context) {
+        viewModelScope.launch {
+            _deleteAccountState.value = DeleteAccountState.Loading
+
+            userRepository.deleteAccount().fold(
+                onSuccess = {
+                    // logout() clears token/session/Google and tolerates the now
+                    // invalid (401) backend revoke; then wipe the local database.
+                    authRepository.logout(context)
+                    try {
+                        withContext(Dispatchers.IO) {
+                            AppDatabase.getDatabase(context).clearAllTables()
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to clear local database after deletion", e)
+                    }
+                    _deleteAccountState.value = DeleteAccountState.Success
+                },
+                onFailure = { error ->
+                    Log.e(TAG, "Account deletion failed: ${error.message}")
+                    _deleteAccountState.value =
+                        DeleteAccountState.Error(error.message ?: "No se pudo eliminar la cuenta")
+                }
+            )
+        }
+    }
+
+    /**
+     * Reset account-deletion state to idle.
+     */
+    fun resetDeleteState() {
+        _deleteAccountState.value = DeleteAccountState.Idle
     }
 
     /**

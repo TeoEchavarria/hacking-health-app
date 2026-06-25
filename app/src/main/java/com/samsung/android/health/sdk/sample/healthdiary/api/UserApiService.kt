@@ -3,6 +3,7 @@ package com.samsung.android.health.sdk.sample.healthdiary.api
 import com.samsung.android.health.sdk.sample.healthdiary.api.models.FullUserProfileResponse
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
@@ -45,5 +46,18 @@ interface UserApiService {
     suspend fun updateFcmToken(
         @Header("Authorization") token: String,
         @Body body: Map<String, String>
+    ): Response<Unit>
+
+    /**
+     * Permanently delete the authenticated user's account and ALL their data.
+     *
+     * The backend cascades the deletion across every collection that references
+     * the user (health data, medications, pairings, events, …). Irreversible.
+     *
+     * @param authorization Bearer token
+     */
+    @DELETE("/user/account")
+    suspend fun deleteAccount(
+        @Header("Authorization") authorization: String
     ): Response<Unit>
 }
